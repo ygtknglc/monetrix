@@ -130,7 +130,7 @@ def _recurrence(group: list[Movement], as_of: date) -> tuple[str, float, float, 
 
 def _schedule(cadence: str, day: int, last: date, as_of: date, end: date) -> list[date]:
     """Expected dates after `as_of`; one that is already overdue is expected the next day."""
-    dates, step = [], 0
+    dates, step = [], -1
     while True:
         step += 1
         if cadence == "weekly":
@@ -138,6 +138,10 @@ def _schedule(cadence: str, day: int, last: date, as_of: date, end: date) -> lis
         else:
             year, month = divmod(last.year * 12 + last.month - 1 + step, 12)
             when = date(year, month + 1, min(day, calendar.monthrange(year, month + 1)[1]))
+        # A date this close to the last payment is the one it already settled, paid early or late
+        # (a weekend can move it across the end of a month).
+        if (when - last).days < _CADENCES[cadence][0] // 2:
+            continue
         when = max(when, as_of + timedelta(days=1))
         if when > end and dates:
             return dates

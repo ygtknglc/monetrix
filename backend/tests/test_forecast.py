@@ -64,6 +64,19 @@ def test_month_end_payment_keeps_its_day():
     assert list(changes(result)) == [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30)]
 
 
+def test_payment_made_early_is_not_charged_twice():
+    rows = monthly(range(5, 11), -1000) + [move(date(2026, 10, 30), -1000, "Kira", "Ev sahibi")]  # for November
+    result = forecast(Decimal(100000), rows)
+    assert list(changes(result))[:2] == [date(2026, 12, 1), date(2027, 1, 1)]
+
+
+def test_payment_made_late_does_not_skip_the_next_one():
+    days = [date(2026, 5, 31), date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30),
+            date(2026, 10, 31), date(2026, 12, 2)]  # the last one is November's
+    result = forecast(Decimal(100000), [move(day, -100, "Maaş") for day in days])
+    assert list(changes(result))[:2] == [date(2026, 12, 31), date(2027, 1, 31)]
+
+
 def test_overdue_payment_is_expected_next_day():
     rows = monthly(range(1, 6), -100, day=10) + [move(date(2026, 6, 20), -1, "tek")]
     assert forecast(Decimal(0), rows).recurring[0].next_date == date(2026, 6, 21)

@@ -65,6 +65,8 @@ No model is involved.
 - A payment is recurring when it has the same payee, text (apart from numbers) and direction at least
   three times, at least 80% of the gaps are weekly (6–8 days) or monthly (26–35 days), and the last one
   is no older than 1.5 periods. Its expected amount is the median of the last six.
+  A monthly payment made early or late (a weekend moving it across a month end) still counts for the
+  month it settles.
 - Everything else is averaged per week over up to the last 365 days.
 - The shaded band is an 80% interval that assumes independent, roughly normal weekly noise.
 
