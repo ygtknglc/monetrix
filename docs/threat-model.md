@@ -39,6 +39,13 @@ The model has no tools and its reply is shown as plain text. Pseudonyms in it ar
 locally. The same rate limit as for questions applies. Tests: `test_anomaly_api.py`, `insights.test.tsx`.
 Explanations are not written to the audit log.
 
+## Audit page
+
+Only owners can list the log (`GET /audit`); viewers get 403. Questions are shown exactly as typed,
+including any personal data in them, next to the e-mail of whoever asked, also after that person has
+been removed. Everything is rendered as plain text. A question that fails unexpectedly is still recorded.
+Tests: `test_audit_api.py`, `test_ask.py`, `audit.test.tsx`.
+
 ## Residual risks
 
 - Names of people that appear only inside a description or a question are not recognised and reach the provider.

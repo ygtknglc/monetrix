@@ -1,6 +1,6 @@
 // Regenerates docs/screenshots from a fresh synthetic organization on the local stack.
 // Usage: npm run screenshots            (no model calls)
-//        npm run screenshots -- --with-ask   (also asks one real, billed question)
+//        npm run screenshots -- --with-ask   (also asks one real, billed question; adds ask and audit)
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -125,6 +125,9 @@ async function capture() {
       if (status !== 200) throw new Error(`The question failed with ${status}; ask.jpg was not written`);
       await page.getByText("Çalışan SQL").click();
       await shoot(page, "ask");
+      // Taken only now: without a real question the audit log is empty.
+      await visit(page, "/denetim", "Zincir sağlam");
+      await shoot(page, "audit");
     }
   } finally {
     await browser.close();

@@ -1,8 +1,11 @@
 # Secure Financial Intelligence Platform
 
 Cash-flow insights for small businesses, with a security layer between every question and the database.
+Upload a bank statement, see where the money goes, forecast the next 90 days, and ask questions in
+plain language without letting model-written SQL near anyone else's data.
 
-**Status:** phase 4 of 5 (forecast and anomaly detection). All screenshots show synthetic data.
+FastAPI, PostgreSQL 16 (row-level security), React and TypeScript, Claude API. The interface is Turkish.
+A learning and portfolio project that runs locally. All screenshots show synthetic data.
 
 ![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
 
@@ -14,32 +17,44 @@ Cash-flow insights for small businesses, with a security layer between every que
 
 More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/transactions.jpg).
 
-## What works today
+## What is AI and what is not
 
-- Registration and login (Argon2 password hashes, 30-minute JWT)
-- Organizations with `owner` and `viewer` roles
+| Feature | How it works | Without an API key |
+|---|---|---|
+| Categorizing transactions | your correction rules first; optionally an LLM for the rest | rules only |
+| Questions in natural language | an LLM writes SQL and explains the result | unavailable |
+| Explaining a flagged payment | an LLM, on request | unavailable |
+| Cash forecast | statistics, no model | works |
+| Anomaly detection | statistics, no model | works |
+
+The AI features are tested against fake model clients. **They have not yet been run against the real API**,
+so their answer quality is unmeasured.
+
+## Security in short
+
+- Model-written SQL passes an allowlist check on its syntax tree, then runs as a role that can only
+  `SELECT` a few columns and cannot choose its organization.
+- PostgreSQL row-level security separates organizations.
+- Personal data is masked before anything is sent to the model; counterparties become pseudonyms.
+- Every question is written to an append-only, HMAC hash-chained audit log.
+
+Details and what is *not* protected: [threat model](docs/threat-model.md), [architecture](docs/architecture.md).
+
+## Features
+
+- Registration and login (Argon2 password hashes, 30-minute JWT), `owner` and `viewer` roles
 - Bank accounts with IBAN encrypted in the application layer and masked in responses
-- Tenant isolation enforced by PostgreSQL row-level security, covered by tests
 - CSV/XLSX statement upload with column mapping, Turkish number and date formats, duplicate detection
-- Categories from your own correction rules, optionally from an LLM
-- Dashboard: balance over time, monthly income and expense, spending by category (UI in Turkish)
-- Questions in natural language, answered through an allowlist SQL guard and a read-only database role
-- Append-only, hash-chained audit log of every question; rate limits on questions and failed logins
-- 30/60/90-day cash forecast and detection of unusual or double payments, both plain statistics
+- Dashboard: balance over time, monthly income and expense, spending by category
+- Questions, 30/60/90-day forecast, unusual and double payments, audit page
+- Rate limits on questions and failed logins
 
 ## Setup
 
-Requires Docker and, for tests, Python 3.12.
+Requires Docker and Python 3.
 
 ```bash
-cp .env.example .env
-```
-
-Replace every `change-me-*` value, keeping the passwords inside the URLs in sync (use URL-safe characters), then generate the two keys:
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"                        # JWT_SECRET
-python3 -c "import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"  # FIELD_KEY
+python3 scripts/make_env.py
 ```
 
 ```bash
@@ -47,6 +62,11 @@ docker compose up -d --build
 ```
 
 The app is at http://localhost:8080. The API is at http://localhost:8000, interactive docs at http://localhost:8000/docs.
+
+`make_env.py` writes `.env` with new random passwords and keys and never replaces an existing file.
+Database roles are created only when the volume is first initialized, so keep that file; after changing
+database passwords, run `docker compose down -v` (this deletes all local data). To enable the AI
+features, put your key in `ANTHROPIC_API_KEY` in `.env` and run `docker compose up -d`.
 
 ### Try it with synthetic data
 
@@ -56,6 +76,37 @@ python3 backend/scripts/generate_demo.py > demo.csv
 
 Register, add an account, upload `demo.csv`. Add `--anomalies` to the command to include a double payment
 and an unusually large bill.
+
+## Asking questions (needs an API key)
+
+The question is masked, the model writes one `SELECT`, the guard checks and rewrites it, and a read-only
+role runs it. The first 50 result rows are masked and sent back to the model for a short explanation.
+The SQL that ran is shown next to the answer. See [the threat model](docs/threat-model.md).
+
+Owners can read every question, its SQL and its outcome on the audit page, which also verifies the
+hash chain.
+
+To measure SQL quality on the synthetic data (real API calls, billed to your key):
+
+```bash
+cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
+```
+
+## AI categorization (optional)
+
+Without `ANTHROPIC_API_KEY` in `.env` nothing leaves your machine. With it, an owner can press
+"categorize with AI". Only then, for uncategorized rows, the masked description and the direction
+(money in or out) are sent to the Anthropic API, along with the category names. Usage is billed to
+your key. After editing `.env`, run `docker compose up -d` (a plain restart does not reload it).
+The model is set by `LLM_MODEL`. A key exported in your shell overrides `.env`.
+
+Masking replaces IBANs, Turkish ID numbers, phone and card numbers, e-mail addresses, long digit runs
+and **known** counterparty names (from the counterparty column). Personal names that appear only inside
+a description, addresses and abbreviated company names are **not** detected. Amounts and dates written
+inside a description are sent as they are.
+
+The model's reply is treated as untrusted: only known rows and categories matching the payment direction
+are applied, and your own choices are never overwritten.
 
 ## Cash forecast
 
@@ -91,58 +142,6 @@ dismisses a finding and the dismissal survives later scans.
 An owner can ask for an explanation of one finding (needs an API key, billed). The answer is stored and
 reused. See the [threat model](docs/threat-model.md) for what is sent.
 
-## Screenshots
-
-With the stack running locally and Google Chrome installed:
-
-```bash
-cd frontend && npm run screenshots
-```
-
-Each run registers a new throwaway synthetic organization in the local database. `npm run screenshots -- --with-ask`
-also asks one real question and writes `ask.jpg` (needs an API key, billed).
-
-## Asking questions (needs an API key)
-
-The question is masked, the model writes one `SELECT`, the guard checks and rewrites it, and a read-only
-role runs it. The first 50 result rows are masked and sent back to the model for a short explanation.
-The SQL that ran is shown next to the answer. See [the threat model](docs/threat-model.md).
-
-To measure SQL quality on the synthetic data (real API calls, billed to your key):
-
-```bash
-cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
-```
-
-## AI categorization (optional)
-
-Without `ANTHROPIC_API_KEY` in `.env` nothing leaves your machine. With it, an owner can press
-"categorize with AI". Only then, for uncategorized rows, the masked description and the direction
-(money in or out) are sent to the Anthropic API, along with the category names. Usage is billed to
-your key. After editing `.env`, run `docker compose up -d` (a plain restart does not reload it).
-The model is set by `LLM_MODEL`. A key exported in your shell overrides `.env`.
-
-Masking replaces IBANs, Turkish ID numbers, phone and card numbers, e-mail addresses, long digit runs
-and **known** counterparty names (from the counterparty column). Personal names that appear only inside
-a description, addresses and abbreviated company names are **not** detected. Amounts and dates written
-inside a description are sent as they are.
-
-The model's reply is treated as untrusted: only known rows and categories matching the payment direction
-are applied, and your own choices are never overwritten.
-
-If your `.env` predates this phase, add `QUERY_DATABASE_URL` and `TEST_QUERY_DATABASE_URL` from `.env.example`.
-
-Database roles are created only when the volume is first initialized. After changing database
-passwords, run `docker compose down -v` (this deletes all local data).
-
-## Tests
-
-Tests run against the real `finance_test` database.
-
-```bash
-cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pytest
-```
-
 ## Tenant isolation
 
 | Role | Used by | Rights |
@@ -154,6 +153,32 @@ cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .ven
 Each request is one transaction. The API verifies membership in the database, then sets
 `app.user_id` and `app.org_id` with transaction-local `set_config`. Policies read those settings;
 without them no tenant row is visible. `FORCE ROW LEVEL SECURITY` applies the policies to the table owner too.
+
+## Screenshots
+
+With the stack running locally and Google Chrome installed:
+
+```bash
+cd frontend && npm run screenshots
+```
+
+Each run registers a new throwaway synthetic organization in the local database. `npm run screenshots -- --with-ask`
+also asks one real question and writes `ask.jpg` and `audit.jpg` (needs an API key, billed).
+
+## Tests
+
+Tests run against the real `finance_test` database, so the stack's database must be running. They never
+call the model API.
+
+```bash
+cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pytest
+```
+
+```bash
+cd frontend && npm ci && npm test && npm run build
+```
+
+[CI](.github/workflows/ci.yml) runs both, and starts the whole Compose stack once as a smoke test.
 
 ## Known limitations
 
@@ -167,3 +192,7 @@ without them no tenant row is visible. `FORCE ROW LEVEL SECURITY` applies the po
 - More limits of the question feature are listed in the [threat model](docs/threat-model.md).
 - Registration (409) and adding a member (404) reveal whether an email is registered.
 - Local development setup only: no TLS.
+
+## License
+
+[MIT](LICENSE)
