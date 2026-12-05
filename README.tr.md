@@ -62,7 +62,7 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 | Nakit tahmini | istatistik | çalışır |
 | Anomali tespiti | istatistik | çalışır |
 
-Yapay zekâ özellikleri sahte model istemcileriyle test edildi; **gerçek API ile henüz denenmedi.**
+Otomatik testler sahte model istemcisi kullanır; API anahtarı gerektirmez ve ücret oluşturmaz.
 
 ## Güvenlik
 

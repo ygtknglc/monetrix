@@ -81,8 +81,7 @@ Usage is billed to your key. Never commit `.env`.
 In the interface a violet spark marks everything that uses a model, and the statistical pages say that
 no model decides what they show.
 
-The AI features are tested against fake model clients. **They have not yet been run against the real API**,
-so their answer quality is unmeasured.
+The automated tests use fake model clients, so they run without an API key and cost nothing.
 
 ## Security in short
 
