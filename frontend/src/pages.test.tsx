@@ -89,6 +89,27 @@ describe("Dashboard", () => {
     expect(await screen.findByRole("link", { name: "Döküm yükleyin" })).toBeTruthy();
   });
 
+  it("summarizes the latest month against the one before", async () => {
+    fakeApi({
+      "GET /accounts": accounts,
+      "GET /transactions": list,
+      "GET /dashboard/balance": [{ date: "2026-02-05", balance: "900.00" }],
+      "GET /dashboard/monthly": [
+        { month: "2026-01", income: "1000.00", expense: "500.00" },
+        { month: "2026-02", income: "1500.00", expense: "1100.00" },
+      ],
+      "GET /dashboard/categories": [{ category: "Kira", total: "750.00" }, { category: "Maaş", total: "250.00" }, { category: "Diğer", total: "1.00" }],
+    });
+    renderSignedIn(<Dashboard />);
+    const net = await screen.findByRole("group", { name: "Net akış" });
+    expect(net.textContent).toContain("₺400,00");
+    const income = screen.getByRole("group", { name: "Gelir" });
+    expect(income.textContent).toContain("%50 artış");
+    expect(screen.getByText("%75")).toBeTruthy();
+    expect(screen.getByText("<%1")).toBeTruthy(); // a small share is not shown as zero
+    expect(await screen.findByText("Depo A.Ş.")).toBeTruthy();
+  });
+
   it("shows the latest balance and a table of the months", async () => {
     fakeApi({
       "GET /accounts": accounts,
@@ -97,7 +118,7 @@ describe("Dashboard", () => {
       "GET /dashboard/categories": [{ category: "Kira", total: "500.00" }],
     });
     renderSignedIn(<Dashboard />);
-    expect(await screen.findByText("₺1.500,00")).toBeTruthy();
-    expect(await screen.findByText("₺2.000,00")).toBeTruthy();
+    expect((await screen.findAllByText("₺1.500,00")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("₺2.000,00")).length).toBeGreaterThan(0);
   });
 });

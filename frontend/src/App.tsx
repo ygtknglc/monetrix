@@ -1,3 +1,4 @@
+import { ArrowLeftRight, LayoutDashboard, LogOut, Upload as UploadIcon, Wallet } from "lucide-react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import Accounts from "./pages/Accounts";
@@ -5,39 +6,57 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
+import { Logo } from "./ui";
+
+const LINKS = [
+  { to: "/", label: "Pano", Icon: LayoutDashboard },
+  { to: "/islemler", label: "İşlemler", Icon: ArrowLeftRight },
+  { to: "/yukle", label: "Yükle", Icon: UploadIcon },
+  { to: "/hesaplar", label: "Hesaplar", Icon: Wallet },
+];
 
 export default function App() {
   const { session, logout, switchOrg } = useAuth();
   if (!session) return <Login />;
   return (
-    <>
-      <header>
-        <strong>Finans Zekâsı</strong>
+    <div className="shell">
+      <aside>
+        <Logo />
         <nav>
-          <NavLink to="/" end>Pano</NavLink>
-          <NavLink to="/islemler">İşlemler</NavLink>
-          <NavLink to="/yukle">Yükle</NavLink>
-          <NavLink to="/hesaplar">Hesaplar</NavLink>
+          {LINKS.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              <Icon size={18} aria-hidden />
+              {label}
+            </NavLink>
+          ))}
         </nav>
-        {session.orgs.length > 1 ? (
-          <select aria-label="İşletme" value={session.org.id} onChange={(e) => switchOrg(e.target.value)}>
-            {session.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-        ) : (
-          <span>{session.org.name}</span>
-        )}
-        <button className="quiet" onClick={logout}>Çıkış yap</button>
-      </header>
+        <div className="who">
+          <span className="avatar" aria-hidden>{session.org.name.slice(0, 1).toLocaleUpperCase("tr")}</span>
+          <div>
+            {session.orgs.length > 1 ? (
+              <select aria-label="İşletme" value={session.org.id} onChange={(e) => switchOrg(e.target.value)}>
+                {session.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+            ) : (
+              <strong>{session.org.name}</strong>
+            )}
+            <small>{session.org.role === "owner" ? "İşletme sahibi" : "Görüntüleyici"}</small>
+          </div>
+          <button className="icon-button" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap">
+            <LogOut size={18} aria-hidden />
+          </button>
+        </div>
+      </aside>
       {/* Changing organization remounts every page so no data carries over. */}
       <main key={session.org.id}>
         <Routes>
-          <Route path="/hesaplar" element={<Accounts />} />
           <Route path="/" element={<Dashboard />} />
           <Route path="/islemler" element={<Transactions />} />
           <Route path="/yukle" element={<Upload />} />
+          <Route path="/hesaplar" element={<Accounts />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }

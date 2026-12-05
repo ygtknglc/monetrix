@@ -1,8 +1,10 @@
+import { SearchX, Sparkles } from "lucide-react";
 import { Fragment, useState } from "react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, formatTRY } from "../format";
 import { type Category, useApi } from "../hooks";
+import { Empty, PageHead } from "../ui";
 
 type Transaction = {
   id: string; booked_on: string; amount: string; description: string; counterparty: string | null;
@@ -56,17 +58,17 @@ export default function Transactions() {
 
   return (
     <>
-      <h1>İşlemler</h1>
-      <div className="row">
+      <PageHead title="İşlemler" hint={list.data && `${total.toLocaleString("tr-TR")} işlem`}>
         <label>Ay<input type="month" value={month} onChange={(e) => { setMonth(e.target.value); setPage(0); }} /></label>
         <label className="check">
           <input type="checkbox" checked={uncategorized} onChange={(e) => { setUncategorized(e.target.checked); setPage(0); }} />
           Yalnız kategorisizler
         </label>
-      </div>
+      </PageHead>
       {owner && (
-        <div className="ai">
-          <p className="note">
+        <div className="card ai">
+          <span className="icon-tile"><Sparkles aria-hidden /></span>
+          <p>
             Kategorisiz işlemlerin açıklamaları, IBAN, kimlik, telefon ve karşı taraf adları maskelenerek dış bir yapay zekâ
             servisine gönderilir. Tanınmayan kişi adları maskelenemez.
           </p>
@@ -75,21 +77,22 @@ export default function Transactions() {
       )}
       {message && <p role="status">{message}</p>}
       {list.error && <p role="alert">{list.error}</p>}
-      {list.data && total === 0 && <p>Bu filtreye uyan işlem yok.</p>}
+      {list.data && total === 0 && <Empty icon={<SearchX aria-hidden />}>Bu filtreye uyan işlem yok.</Empty>}
       {total > 0 && (
-        <div className="scroll">
+        <div className="card flush scroll">
           <table>
             <thead><tr><th>Tarih</th><th>Açıklama</th><th>Kategori</th><th className="num">Tutar</th></tr></thead>
             <tbody>
               {list.data!.items.map((t) => (
                 <Fragment key={t.id}>
-                  <tr>
-                    <td>{formatDate(t.booked_on)}</td>
-                    <td>{t.description}{t.counterparty && <div className="note">{t.counterparty}</div>}</td>
+                  <tr className={pending?.id === t.id ? "editing" : undefined}>
+                    <td className="muted">{formatDate(t.booked_on)}</td>
+                    <td><strong>{t.description}</strong>{t.counterparty && <div><small>{t.counterparty}</small></div>}</td>
                     <td>
                       {owner ? (
                         <select
                           aria-label={`Kategori: ${t.description}`}
+                          className={t.category_id ? undefined : "unset"}
                           value={pending?.id === t.id ? pending.category : t.category_id ?? ""}
                           onChange={(e) => setPending({ id: t.id, category: e.target.value, pattern: (t.counterparty ?? t.description).slice(0, 100) })}
                         >
@@ -97,19 +100,21 @@ export default function Transactions() {
                           {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       ) : name(t.category_id)}
-                      {t.category_source && <div className="note">{SOURCE[t.category_source]}</div>}
+                      {t.category_source && <span className="badge">{SOURCE[t.category_source]}</span>}
                     </td>
-                    <td className="num">{formatTRY(t.amount)}</td>
+                    <td className={`num ${Number(t.amount) > 0 ? "money-in" : "money-out"}`}>
+                      {Number(t.amount) > 0 && "+"}{formatTRY(t.amount)}
+                    </td>
                   </tr>
                   {pending?.id === t.id && (
-                    <tr>
+                    <tr className="editing">
                       <td colSpan={4}>
                         <div className="row">
                           <label>İçinde bu metin geçen kategorisiz işlemler
-                            <input size={40} maxLength={100} value={pending.pattern} onChange={(e) => setPending({ ...pending, pattern: e.target.value })} />
+                            <input size={36} maxLength={100} value={pending.pattern} onChange={(e) => setPending({ ...pending, pattern: e.target.value })} />
                           </label>
                           <button onClick={() => save(true)}>Benzerlerine de uygula</button>
-                          <button onClick={() => save(false)}>Yalnız bu işlem</button>
+                          <button className="secondary" onClick={() => save(false)}>Yalnız bu işlem</button>
                           <button className="quiet" onClick={() => setPending(null)}>Vazgeç</button>
                         </div>
                       </td>
@@ -122,10 +127,10 @@ export default function Transactions() {
         </div>
       )}
       {total > PAGE && (
-        <div className="row">
-          <button disabled={page === 0} onClick={() => setPage(page - 1)}>Önceki</button>
-          <span>{page + 1} / {Math.ceil(total / PAGE)}</span>
-          <button disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Sonraki</button>
+        <div className="pager">
+          <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Önceki</button>
+          <span className="muted">{page + 1} / {Math.ceil(total / PAGE)}</span>
+          <button className="secondary" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Sonraki</button>
         </div>
       )}
     </>
