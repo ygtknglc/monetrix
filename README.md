@@ -2,12 +2,17 @@
 
 Cash-flow insights for small businesses, with a security layer between every question and the database.
 
-**Status:** phase 3 of 5 (secure questions). Forecasting and anomaly detection are not built yet.
-The screenshots show an earlier design.
+**Status:** phase 4 of 5 (forecast and anomaly detection). All screenshots show synthetic data.
 
 ![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
 
 ![Monthly totals and spending by category](docs/screenshots/spending.jpg)
+
+![90-day cash forecast with an 80% band](docs/screenshots/forecast.jpg)
+
+![Flagged payments](docs/screenshots/anomalies.jpg)
+
+More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/transactions.jpg).
 
 ## What works today
 
@@ -20,6 +25,7 @@ The screenshots show an earlier design.
 - Dashboard: balance over time, monthly income and expense, spending by category (UI in Turkish)
 - Questions in natural language, answered through an allowlist SQL guard and a read-only database role
 - Append-only, hash-chained audit log of every question; rate limits on questions and failed logins
+- 30/60/90-day cash forecast and detection of unusual or double payments, both plain statistics
 
 ## Setup
 
@@ -48,7 +54,51 @@ The app is at http://localhost:8080. The API is at http://localhost:8000, intera
 python3 backend/scripts/generate_demo.py > demo.csv
 ```
 
-Register, add an account, upload `demo.csv`.
+Register, add an account, upload `demo.csv`. Add `--anomalies` to the command to include a double payment
+and an unusually large bill.
+
+## Cash forecast
+
+No model is involved.
+
+- Needs at least 90 days of history.
+- A payment is recurring when it has the same payee, text (apart from numbers) and direction at least
+  three times, at least 80% of the gaps are weekly (6–8 days) or monthly (26–35 days), and the last one
+  is no older than 1.5 periods. Its expected amount is the median of the last six.
+- Everything else is averaged per week over up to the last 365 days.
+- The shaded band is an 80% interval that assumes independent, roughly normal weekly noise.
+
+Limits: it knows nothing about changes that have not shown up in the history yet, such as a lost
+customer or a new loan, and it models no seasons. In backtests on 40 synthetic datasets the real balance
+fell inside the band 30 days ahead in 39. The central estimate was clearly better than assuming "nothing
+changes" over an 8-day window containing rent and salaries, but **not** over a whole month, where the
+synthetic business roughly breaks even. It has not been tested on real bank data.
+
+## Anomaly detection
+
+Runs after every upload; an owner can also rescan. Only expenses are checked, transfers are skipped.
+
+- **Unusually large:** within a category (or a payee, if uncategorized) with at least 8 payments, the
+  modified z-score (median and median absolute deviation) is above 3.5 **and** the amount is more than
+  1.5 times the median.
+- **Possible double payment:** the same amount to the same payee within 3 days.
+
+These are hints, not proof: a legitimate second delivery looks like a double payment. "Sorun yok"
+dismisses a finding and the dismissal survives later scans.
+
+An owner can ask for an explanation of one finding (needs an API key, billed). The answer is stored and
+reused. See the [threat model](docs/threat-model.md) for what is sent.
+
+## Screenshots
+
+With the stack running locally and Google Chrome installed:
+
+```bash
+cd frontend && npm run screenshots
+```
+
+Each run registers a new throwaway synthetic organization in the local database. `npm run screenshots -- --with-ask`
+also asks one real question and writes `ask.jpg` (needs an API key, billed).
 
 ## Asking questions (needs an API key)
 

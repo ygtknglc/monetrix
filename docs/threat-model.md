@@ -1,4 +1,4 @@
-# Threat model: natural language questions
+# Threat model: questions and explanations sent to a model
 
 ## What is protected
 
@@ -29,6 +29,15 @@
 | Prompt injection through statement text | Model calls have no tools; its SQL passes the same checks; its explanation is shown as plain text | `test_ask.py`, `ask.test.tsx` |
 | Edited or removed history | Insert-only grant, trigger, per-organization HMAC chain; `GET /audit/verify` | `test_audit.py` |
 | Password guessing, cost abuse | 10 failed logins per e-mail per 5 minutes; 10 questions per user per minute | `test_ratelimit.py`, `test_ask.py` |
+
+## Anomaly explanations
+
+Detection is local. Only when an owner presses "explain" on one finding, these fields are sent to the
+provider: the kind of finding, the payment date and amount, the usual amount, the category name, the
+masked description, the counterparty as a pseudonym, and for a double payment the earlier date.
+The model has no tools and its reply is shown as plain text. Pseudonyms in it are turned back into names
+locally. The same rate limit as for questions applies. Tests: `test_anomaly_api.py`, `insights.test.tsx`.
+Explanations are not written to the audit log.
 
 ## Residual risks
 

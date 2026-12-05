@@ -147,6 +147,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .finding-head > span { white-space: nowrap; font-weight: 700; }
 .finding .explanation { padding: .75rem .9rem; border-radius: 10px; background: var(--bg); }
 .finding.dismissed { opacity: .65; }
+.note + .stack { margin-top: .9rem; }
 
 /* login */
 .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
