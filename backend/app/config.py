@@ -1,7 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from cryptography.fernet import Fernet
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +14,15 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str = Field(min_length=32)
     field_key: str
+
+    @field_validator("field_key")
+    @classmethod
+    def _fernet_key(cls, value: str) -> str:
+        try:
+            Fernet(value)
+        except ValueError:
+            raise ValueError("FIELD_KEY must be a Fernet key (32 url-safe base64 bytes)") from None
+        return value
 
 
 class MigrationSettings(BaseSettings):

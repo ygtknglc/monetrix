@@ -1,4 +1,5 @@
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import ProgrammingError
@@ -33,5 +34,13 @@ def test_api_settings_do_not_need_owner_credentials(monkeypatch):
     from app.config import Settings
 
     monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
-    settings = Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key="x")
+    key = Fernet.generate_key().decode()
+    settings = Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key=key)
     assert settings.database_url == "x"
+
+
+def test_invalid_field_key_rejected_at_startup():
+    from app.config import Settings
+
+    with pytest.raises(ValidationError, match="Fernet"):
+        Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key="change-me")
