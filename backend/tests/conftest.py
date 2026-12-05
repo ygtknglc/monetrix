@@ -86,3 +86,17 @@ def two_orgs(app_engine):
             s.add(Account(org_id=ids.org_id, name=f"Account {letter}", opening_balance=0))
         created.append(ids)
     return created
+
+
+@pytest.fixture
+def owner(client):
+    from helpers import register
+
+    return register(client, "owner@x.com", "Acme")
+
+
+@pytest.fixture
+def other(client):
+    from helpers import register
+
+    return register(client, "other@x.com", "Other")

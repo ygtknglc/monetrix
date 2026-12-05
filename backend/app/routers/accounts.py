@@ -1,11 +1,12 @@
+import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.crypto import decrypt, encrypt, mask_iban, normalize_iban
-from app.deps import Org, Owner
+from app.deps import Org, OrgContext, Owner
 from app.models import Account
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -40,6 +41,21 @@ def _out(account: Account) -> AccountOut:
     )
 
 
+class AccountPatch(BaseModel):
+    # Omitted fields stay unchanged; explicit null is rejected by validation.
+    name: str = Field(default="", min_length=1, max_length=200)
+    opening_balance: Decimal = Field(default=Decimal(0), max_digits=18, decimal_places=2)
+
+
+def get_account(context: OrgContext, account_id: uuid.UUID) -> Account:
+    account = context.session.scalar(
+        select(Account).where(Account.id == account_id, Account.org_id == context.org_id)
+    )
+    if account is None:
+        raise HTTPException(404, "Hesap bulunamadı")
+    return account
+
+
 @router.get("")
 def list_accounts(context: Org) -> list[AccountOut]:
     query = select(Account).where(Account.org_id == context.org_id).order_by(Account.name)
@@ -55,6 +71,16 @@ def create_account(body: AccountIn, context: Owner) -> AccountOut:
         opening_balance=body.opening_balance,
     )
     context.session.add(account)
+    context.session.flush()
+    context.session.refresh(account)
+    return _out(account)
+
+
+@router.patch("/{account_id}")
+def update_account(account_id: uuid.UUID, body: AccountPatch, context: Owner) -> AccountOut:
+    account = get_account(context, account_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(account, field, value)
     context.session.flush()
     context.session.refresh(account)
     return _out(account)
