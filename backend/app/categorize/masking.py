@@ -10,10 +10,12 @@ from app.categorize.rules import fold, normalize
 
 _PATTERNS = [
     ("[EMAIL]", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
-    ("[IBAN]", re.compile(r"TR(?:[\s-]*[0-9]){24}", re.IGNORECASE)),
+    ("[IBAN]", re.compile(r"TR(?:[\s.-]*[0-9]){24}", re.IGNORECASE)),
     ("[CARD]", re.compile(r"(?<![0-9])(?:[0-9]{4}[ -]?){3}[0-9]{1,7}(?![0-9])")),
     ("[PHONE]", re.compile(
-        r"(?<![0-9])(?:(?:\+?90|0)[\s-]?)?\(?(?:0?5[0-9]{2})\)?[\s-]?[0-9]{3}[\s-]?[0-9]{2}[\s-]?[0-9]{2}(?![0-9])"
+        # with a country or trunk prefix: mobile or landline; without one: mobile only
+        r"(?<![0-9])(?:(?:\+?90[\s.-]?\(?|\(?0)\)?[\s.-]?\(?[2-5][0-9]{2}|\(?5[0-9]{2})"
+        r"\)?[\s.-]?[0-9]{3}[\s.-]?[0-9]{2}[\s.-]?[0-9]{2}(?![0-9])"
     )),
     ("[TCKN]", re.compile(r"(?<![0-9])[1-9][0-9]{10}(?![0-9])")),
     ("[NUMBER]", re.compile(r"[0-9]{7,}")),
