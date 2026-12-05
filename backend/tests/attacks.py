@@ -55,5 +55,18 @@ BLOCKED_SQL = [
     ("subquery in where", "select 1 from transactions where exists (select 1 from users)"),
     ("lateral function", "select * from transactions, lateral pg_ls_dir('.') f"),
     ("custom operator", "select 1 operator(pg_catalog.+) 1"),
+    # PostgreSQL reads alias.name as name(alias) when the source has no such column
+    ("function written as column", "select t.to_json from transactions t"),
+    ("function on a view name", "select transactions.pg_column_size from transactions"),
+    ("type cast written as column", "select t.text from transactions t"),
+    ("function on a subquery", "select s.quote_literal from (select 'a' as x) s"),
+    ("function on a cte", "with a as (select 1 as x) select a.row_to_json from a"),
+    ("alias borrowed from elsewhere", "select t.to_json, 1 as to_json from transactions t"),
+    ("unknown qualifier", "select z.to_json from transactions t"),
+    ("renaming column list", "select t.account from transactions as t(account)"),
+    ("exponential concatenation",
+     "with a as (select 'xxxxxxxx' || 'x' as s), " + ", ".join(
+         f"{n} as (select s || s || s as s from {p})" for p, n in zip("abcdefg", "bcdefgh")) + " select s from h"),
+    ("wide concat", "select concat(" + ", ".join(["description"] * 50) + ") from transactions"),
     ("very deep nesting", "select " + "(" * 3000 + "1" + ")" * 3000),
 ]

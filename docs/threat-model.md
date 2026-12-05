@@ -21,7 +21,7 @@
 
 | Threat | Control | Tests |
 |---|---|---|
-| Model writes harmful SQL | Allowlist over the parsed syntax tree; the statement is regenerated from the checked tree | `test_guard.py`, `attacks.py` |
+| Model writes harmful SQL | Allowlist over the parsed syntax tree; `alias.name` must be a real column; the statement is regenerated from the checked tree | `test_guard.py`, `attacks.py` |
 | The guard is bypassed and another tenant is targeted | Separate role; its organization comes from `query_grants`, which it cannot write, so changing session settings has no effect | `test_query_role.py` |
 | The guard is bypassed to write or read secrets | `SELECT` on a handful of columns only; no `users`, no IBAN column, no temporary tables | `test_query_role.py`, `test_rls.py` |
 | Stacked statements, long running queries, huge results | Extended query protocol, 5 s `statement_timeout`, 200-row cap, new connection per query | `test_runner.py` |
@@ -35,6 +35,9 @@
 - Names of people that appear only inside a description or a question are not recognised and reach the provider.
   So do amounts, dates and category names.
 - Database error messages are masked with the same rules and have the same gaps.
+- Masking recognises personal data by its shape. SQL that reshapes it first (cutting an IBAN into pieces,
+  casting digits to a number) gets it past masking into the explanation request. The model provider is the
+  author of that SQL, but text planted in a statement could try to steer it.
 - Removing the newest audit entries cannot be detected without anchoring the latest hash elsewhere.
 - Rate limits live in memory: they reset on restart and assume one API process. Anyone can lock an e-mail
   out of logging in for five minutes by failing ten times.

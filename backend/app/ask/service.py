@@ -6,7 +6,8 @@ No database transaction is held open while the model is being called.
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, time, timedelta
+from decimal import Decimal
 
 from sqlalchemy import select
 
@@ -20,6 +21,7 @@ from app.deps import open_org
 from app.models import Category
 
 EXPLAINED_ROWS = 50
+_NOT_TEXT = (type(None), bool, int, float, Decimal, date, time, timedelta)  # datetime is a date
 _PSEUDONYM = re.compile(r"CP_[0-9]+")
 
 
@@ -89,9 +91,10 @@ def _plain(value: object) -> object:
 def _explain(
     analyst: Analyst, question: str, result: QueryResult, rows: list[list], names: dict, real: dict
 ) -> str | None:
-    # Only text from the database is masked: a large total must not be mistaken for an ID number.
+    # Numbers and dates are left alone, so a large total is not mistaken for an ID number. Everything else,
+    # including composite values, is masked.
     masked = [
-        [mask(shown, names) if isinstance(raw, str) else shown for raw, shown in zip(raw_row, row)]
+        [shown if isinstance(raw, _NOT_TEXT) else mask(shown, names) for raw, shown in zip(raw_row, row)]
         for raw_row, row in zip(result.rows[:EXPLAINED_ROWS], rows)
     ]
     try:

@@ -1,3 +1,5 @@
+import time
+
 import pytest
 import sqlglot
 from sqlglot import exp
@@ -26,6 +28,13 @@ ALLOWED_SQL = [
     "select sum(amount) filter (where amount > 0), nullif(count(*), 0), greatest(1, 2), "
     "substring(max(description) from 1 for 3), length(max(account)), upper('a') || 'b', now() from transactions",
     "select category, sum(amount), rank() over (order by sum(amount)) from transactions group by category",
+    "select t.amount, reporting.accounts.name from transactions t join reporting.accounts on reporting.accounts.name = t.account",
+    "select s.toplam from (select sum(amount) as toplam from transactions) s order by s.toplam",
+    "with a as (select * from transactions) select a.amount, a.counterparty from a",
+    "select s.amount, s.* from (select t.* from transactions t) s",
+    "select a.name, (select sum(t.amount) from transactions t where t.account = a.name) from accounts a",
+    "with a as (select account from transactions), b as (select a.account as h from a) select b.h from b",
+    "select description || ' (' || account || ')' from transactions",
 ]
 
 
@@ -94,3 +103,13 @@ def test_restored_literal_matches_in_database(app_engine, two_orgs):
     name = "x'\\_%"
     output = check("select 'CP_1' as ad from transactions", literals={"CP_1": name})
     assert run_query(a.user_id, a.org_id, output).rows == [[name]]
+
+
+def test_nested_star_ctes_are_checked_quickly():
+    """Each CTE stars two copies of the previous one: resolving columns naively doubles per level."""
+    names = [f"c{n}" for n in range(40)]
+    ctes = ["c0 as (select account from transactions)"] + [
+        f"{name} as (select * from {previous} x join {previous} y on true)" for previous, name in zip(names, names[1:])]
+    started = time.monotonic()
+    check(f"with {', '.join(ctes)} select z.account from {names[-1]} z")
+    assert time.monotonic() - started < 2

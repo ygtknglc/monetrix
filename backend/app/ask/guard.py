@@ -11,7 +11,11 @@ from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
 MAX_LENGTH = 5000
-VIEWS = {"transactions", "accounts"}
+VIEW_COLUMNS = {
+    "transactions": {"booked_on", "amount", "description", "counterparty", "category", "category_kind", "account"},
+    "accounts": {"name", "opening_balance"},
+}
+MAX_CONCATENATIONS = 8  # each one can multiply a string's size, so the total is bounded
 SCHEMA = "reporting"
 
 # Syntax: query structure, operators and values.
@@ -57,6 +61,8 @@ def check(sql: str, literals: dict[str, str] | None = None, max_rows: int = 200)
         root = _parse(sql)
         _check_nodes(root)
         _check_tables(root, frozenset())
+        _check_qualified_columns(root)
+        _check_concatenations(root)
         _limit(root, max_rows)
         if literals:
             _restore(root, literals)
@@ -117,11 +123,100 @@ def _check_tables(node: exp.Expression, visible: frozenset[str]) -> None:
             raise Rejected("İzin verilmeyen tablo ifadesi.")
         name = _name(identifier)
         in_schema = schema is None or _name(schema) == SCHEMA
-        if not (in_schema and name in VIEWS) and not (schema is None and name in visible):
+        if not (in_schema and name in VIEW_COLUMNS) and not (schema is None and name in visible):
             raise Rejected(f"Bu kaynağa izin verilmiyor: {node.sql(dialect='postgres')}")
     for child in node.iter_expressions():
         if child is not with_:
             _check_tables(child, visible)
+
+
+def _check_qualified_columns(root: exp.Expression) -> None:
+    """`alias.name` must be a real column: otherwise PostgreSQL calls the function `name(alias)`."""
+    if any(alias.args.get("columns") for alias in root.find_all(exp.TableAlias)):
+        raise Rejected("Sütun adlarını yeniden adlandıran takma adlara izin verilmez.")
+    known: dict[int, set[str]] = {}  # each subquery is resolved once, however often it is referenced
+    for column in root.find_all(exp.Column):
+        qualifier = column.args.get("table")
+        if qualifier is None or isinstance(column.this, exp.Star):
+            continue
+        source = _source(column, _name(qualifier))
+        if source is None or _name(column.this) not in _columns(source, known):
+            raise Rejected(f"Tanınmayan sütun: {column.sql(dialect='postgres')}")
+
+
+def _sources(select: exp.Select) -> list[exp.Expression]:
+    from_ = next((child for child in select.iter_expressions() if isinstance(child, exp.From)), None)
+    joins = select.args.get("joins") or []
+    return [clause.this for clause in ([from_] if from_ else []) + joins]
+
+
+def _alias(source: exp.Expression) -> str | None:
+    alias = source.args.get("alias")
+    if alias is not None:
+        return _name(alias.this)
+    return _name(source.this) if isinstance(source, exp.Table) else None
+
+
+def _source(node: exp.Expression, qualifier: str) -> exp.Expression | None:
+    """The FROM or JOIN entry a qualifier refers to, searching outwards as PostgreSQL does."""
+    while node is not None:
+        if isinstance(node, exp.Select):
+            for source in _sources(node):
+                if _alias(source) == qualifier:
+                    return source
+        node = node.parent
+    return None
+
+
+def _columns(source: exp.Expression, known: dict[int, set[str]]) -> set[str]:
+    if isinstance(source, exp.Table):
+        cte = None if source.args.get("db") else _cte(source, _name(source.this))
+        return _outputs(cte.this, known) if cte else VIEW_COLUMNS.get(_name(source.this), set())
+    return _outputs(source.this, known) if isinstance(source, exp.Subquery) else set()
+
+
+def _cte(node: exp.Expression, name: str) -> exp.CTE | None:
+    """The CTE a table name refers to at this point, if any."""
+    while node.parent is not None:
+        child, node = node, node.parent
+        if isinstance(node, exp.With):  # inside a CTE: only the ones defined before it
+            earlier = node.expressions[: next(i for i, cte in enumerate(node.expressions) if cte is child)]
+        else:
+            with_ = next((c for c in node.iter_expressions() if isinstance(c, exp.With)), None)
+            earlier = with_.expressions if with_ is not None and with_ is not child else []
+        for cte in reversed(earlier):
+            if _name(cte.args["alias"].this) == name:
+                return cte
+    return None
+
+
+def _outputs(query: exp.Expression, known: dict[int, set[str]]) -> set[str]:
+    """Column names a subquery certainly has. Unnamed expressions are left out, which fails closed."""
+    if not isinstance(query, exp.Select):
+        return set()
+    if id(query) in known:
+        return known[id(query)]
+    names: set[str] = set()
+    for item in query.expressions:
+        if isinstance(item, exp.Alias):
+            names.add(_name(item.args["alias"]))
+        elif isinstance(item, exp.Star):
+            for source in _sources(query):
+                names |= _columns(source, known)
+        elif isinstance(item, exp.Column) and isinstance(item.this, exp.Star):
+            source = _source(item, _name(item.args["table"]))
+            names |= _columns(source, known) if source is not None else set()
+        elif isinstance(item, exp.Column):
+            names.add(_name(item.this))
+    known[id(query)] = names
+    return names
+
+
+def _check_concatenations(root: exp.Expression) -> None:
+    joins = sum(1 for _ in root.find_all(exp.DPipe))
+    joins += sum(max(len(node.expressions) - 1, 0) for node in root.find_all(exp.Concat))
+    if joins > MAX_CONCATENATIONS:
+        raise Rejected("Sorguda çok fazla metin birleştirme var.")
 
 
 def _limit(root: exp.Select, max_rows: int) -> None:

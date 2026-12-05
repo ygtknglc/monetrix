@@ -98,6 +98,13 @@ def test_personal_data_never_reaches_the_model(client, owner, data, use):
     assert body["explanation"] == f"{SUPPLIER} firmasına ödeme yapıldı."
 
 
+def test_composite_values_are_masked_too(client, owner, data, use):
+    analyst = use(Fake("select (counterparty, description) as ikili from transactions where amount = -100"))
+    assert "Deneme" in str(ask(client, owner).json()["rows"])
+    sent = str(analyst.explains[0].rows)
+    assert "Deneme" not in sent and "6457" not in sent
+
+
 def test_long_amounts_are_not_mistaken_for_identifiers(client, owner, data, use):
     analyst = use(Fake("select 12345678.50 as buyuk"))
     ask(client, owner)
