@@ -3,7 +3,7 @@ name = "finance-intelligence-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi",
+  "fastapi>=0.121",
   "uvicorn[standard]",
   "sqlalchemy>=2,<3",
   "psycopg[binary]>=3",
