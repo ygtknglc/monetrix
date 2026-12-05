@@ -1,0 +1,39 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error, InvalidHashError
+
+from app.config import get_settings
+
+TOKEN_LIFETIME = timedelta(minutes=30)
+_hasher = PasswordHasher()
+
+
+class InvalidToken(Exception):
+    pass
+
+
+def hash_password(p: str) -> str:
+    return _hasher.hash(p)
+
+
+def verify_password(p: str, h: str) -> bool:
+    try:
+        return _hasher.verify(h, p)
+    except (Argon2Error, InvalidHashError):
+        return False
+
+
+def create_token(user_id: uuid.UUID) -> str:
+    claims = {"sub": str(user_id), "exp": datetime.now(UTC) + TOKEN_LIFETIME}
+    return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
+
+
+def decode_token(t: str) -> uuid.UUID:
+    try:
+        claims = jwt.decode(t, get_settings().jwt_secret, algorithms=["HS256"], options={"require": ["exp", "sub"]})
+        return uuid.UUID(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError) as error:
+        raise InvalidToken from error
