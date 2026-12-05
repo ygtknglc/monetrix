@@ -1,0 +1,30 @@
+[project]
+name = "finance-intelligence-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sqlalchemy>=2,<3",
+  "psycopg[binary]>=3",
+  "alembic",
+  "pydantic-settings",
+  "pydantic[email]",
+  "argon2-cffi",
+  "pyjwt",
+  "cryptography",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx2"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
