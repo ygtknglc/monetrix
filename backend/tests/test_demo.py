@@ -1,5 +1,6 @@
 import hashlib
 import uuid
+from pathlib import Path
 
 from app.categorize.rules import normalize
 from app.ingest.parse import Mapping, parse_rows
@@ -49,3 +50,8 @@ def test_default_demo_output_unchanged():
     plain, injected = generate(1).splitlines(), generate(1, anomalies=True).splitlines()
     assert len(injected) == len(plain) + 3 and not set(plain) - set(injected)
     assert hashlib.sha256(generate(1).encode()).hexdigest() == "444d0cbe80b68c1123658dcf44f0746750aa3738127776e9d82bbc155c2fdc9e"  # taken before the anomaly flag was added
+
+
+def test_committed_sample_matches_the_generator():
+    sample = Path(__file__).resolve().parents[2] / "docs" / "sample" / "demo.csv"
+    assert sample.read_text(encoding="utf-8") == generate(1, anomalies=True)

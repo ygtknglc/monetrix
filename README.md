@@ -1,23 +1,72 @@
 # MONETRIX
 
-**Monetary intelligence, reimagined.** A secure financial intelligence platform.
+**Monetary intelligence, reimagined.**
 
-Cash-flow insights for small businesses, with a security layer between every question and the database.
-Upload a bank statement, see where the money goes, forecast the next 90 days, and ask questions in
-plain language without letting model-written SQL near anyone else's data.
+[English](README.md) | [Türkçe](README.tr.md)
 
-FastAPI, PostgreSQL 16 (row-level security), React and TypeScript, Claude API. The interface is Turkish.
-A learning and portfolio project that runs locally. All screenshots show synthetic data.
+[![CI](https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml/badge.svg)](https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A financial intelligence platform for small businesses, with a security layer between every question and
+the database. Upload a bank statement, see where the money goes, forecast the next 90 days, and ask
+questions in plain language without letting model-written SQL near anyone else's data.
+
+Built with FastAPI, PostgreSQL 16 (row-level security), React, TypeScript and the Claude API. The
+interface is Turkish. A portfolio project meant to run on your own computer. All screenshots show
+synthetic data.
 
 ![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
 
-![Monthly totals and spending by category](docs/screenshots/spending.jpg)
+## Quick start
 
-![90-day cash forecast with an 80% band](docs/screenshots/forecast.jpg)
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running), Git and Python 3.
+No API key is needed.
 
-![Flagged payments](docs/screenshots/anomalies.jpg)
+```bash
+git clone https://github.com/ygtknglc/monetrix.git
+```
 
-More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/transactions.jpg).
+```bash
+cd monetrix
+```
+
+```bash
+python3 scripts/make_env.py
+```
+
+```bash
+docker compose up -d --build
+```
+
+On Windows, type `python` instead of `python3`. The first build downloads images and takes a few minutes.
+
+Then open http://localhost:8080 and:
+
+1. Create an account with "Yeni hesap oluştur" (any e-mail address, a password of at least 12
+   characters). It is stored only in your local database.
+2. Under **Hesaplar**, add a bank account with an opening balance of `150000`.
+3. Under **Yükle**, choose [`docs/sample/demo.csv`](docs/sample/demo.csv) (synthetic data), press
+   "Sütunları oku", then "İçe aktar".
+4. Look at **Pano**, **Tahmin** and **Anomaliler**.
+
+The sample is not categorized yet: pick a category for a row under **İşlemler** and apply it to similar rows.
+
+Stop the app with `docker compose down`. `docker compose down -v` also deletes all of its data.
+
+### Enable the AI features (optional)
+
+Put your own Anthropic API key in `ANTHROPIC_API_KEY` in `.env`, then run `docker compose up -d`.
+Usage is billed to your key. Never commit `.env`.
+
+### Troubleshooting
+
+- **A port is already in use** (often 5432, if PostgreSQL is installed): add `DB_PORT=5433`,
+  `API_PORT=8001` or `WEB_PORT=8081` to `.env` and start again. The tests expect the database on 5432.
+- **502 right after starting:** the API is still starting. Reload after a few seconds.
+- **Password authentication failed:** `.env` was recreated after the database. Run
+  `docker compose down -v`, which deletes the local data, then start again.
+
+> **Do not put this on the public internet.** There is no TLS and registration is not rate limited.
 
 ## What is AI and what is not
 
@@ -55,33 +104,29 @@ Details and what is *not* protected: [threat model](docs/threat-model.md), [arch
 - Questions, 30/60/90-day forecast, unusual and double payments, audit page
 - Rate limits on model requests and failed logins
 
-## Setup
-
-Requires Docker and Python 3.
-
-```bash
-python3 scripts/make_env.py
-```
-
-```bash
-docker compose up -d --build
-```
-
-The app is at http://localhost:8080. The API is at http://localhost:8000, interactive docs at http://localhost:8000/docs.
+## Configuration notes
 
 `make_env.py` writes `.env` with new random passwords and keys and never replaces an existing file.
-Database roles are created only when the volume is first initialized, so keep that file; after changing
-database passwords, run `docker compose down -v` (this deletes all local data). To enable the AI
-features, put your key in `ANTHROPIC_API_KEY` in `.env` and run `docker compose up -d`.
+Database roles are created only when the volume is first initialized, so keep that file. The API is at
+http://localhost:8000, with interactive docs at http://localhost:8000/docs.
 
-### Try it with synthetic data
+To generate other synthetic statements:
 
 ```bash
-python3 backend/scripts/generate_demo.py > demo.csv
+python3 backend/scripts/generate_demo.py 7 --anomalies > my-demo.csv
 ```
 
-Register, add an account, upload `demo.csv`. Add `--anomalies` to the command to include a double payment
-and an unusually large bill.
+In Windows PowerShell 5 this redirect produces an encoding the upload rejects; use the committed sample there.
+
+## Screens
+
+![Monthly totals and spending by category](docs/screenshots/spending.jpg)
+
+![90-day cash forecast with an 80% band](docs/screenshots/forecast.jpg)
+
+![Flagged payments](docs/screenshots/anomalies.jpg)
+
+More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/transactions.jpg).
 
 ## Asking questions (needs an API key)
 
@@ -203,4 +248,8 @@ cd frontend && npm ci && npm test && npm run build
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE): you may use, change and share it. Provided as is, without warranty; it is not financial advice.
+
+## Author
+
+Yiğit Kangalcı ([@ygtknglc](https://github.com/ygtknglc))
