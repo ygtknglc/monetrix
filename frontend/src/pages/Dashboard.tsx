@@ -67,7 +67,7 @@ export default function Dashboard() {
             <XAxis dataKey="date" {...axis} tickFormatter={formatDate} minTickGap={40} />
             <YAxis {...axis} width={56} tickFormatter={(v) => compact.format(v)} />
             <Tooltip formatter={money} labelFormatter={(l) => formatDate(String(l))} />
-            <Line type="stepAfter" dataKey="balance" name="Bakiye" stroke="#0f5e5a" strokeWidth={2} dot={line.length < 2} />
+            <Line isAnimationActive={false} type="stepAfter" dataKey="balance" name="Bakiye" stroke="#0f5e5a" strokeWidth={2} dot={line.length < 2} />
           </LineChart>
         </ResponsiveContainer>
       </section>
@@ -81,8 +81,8 @@ export default function Dashboard() {
             <YAxis {...axis} width={56} tickFormatter={(v) => compact.format(v)} />
             <Tooltip formatter={money} labelFormatter={(l) => formatMonth(String(l))} />
             <Legend formatter={(v) => <span style={{ color: "#14231f" }}>{v}</span>} />
-            <Bar dataKey="Gelir" fill={INCOME} radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="Gider" fill={EXPENSE} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar isAnimationActive={false} dataKey="Gelir" fill={INCOME} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar isAnimationActive={false} dataKey="Gider" fill={EXPENSE} radius={[4, 4, 0, 0]} maxBarSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -108,7 +108,7 @@ export default function Dashboard() {
                 <XAxis type="number" {...axis} tickFormatter={(v) => compact.format(v)} />
                 <YAxis type="category" dataKey="category" {...axis} width={140} />
                 <Tooltip formatter={money} />
-                <Bar dataKey="Gider" fill={EXPENSE} radius={[0, 4, 4, 0]} maxBarSize={20} />
+                <Bar isAnimationActive={false} dataKey="Gider" fill={EXPENSE} radius={[0, 4, 4, 0]} maxBarSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>

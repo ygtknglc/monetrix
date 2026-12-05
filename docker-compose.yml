@@ -35,11 +35,20 @@ services:
       DATABASE_URL: postgresql+psycopg://finance_app:${FINANCE_APP_PASSWORD}@db:5432/finance
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       FIELD_KEY: ${FIELD_KEY:?set in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
