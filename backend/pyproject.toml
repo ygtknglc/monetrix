@@ -13,6 +13,10 @@ dependencies = [
   "argon2-cffi",
   "pyjwt",
   "cryptography",
+  "python-multipart",
+  "openpyxl",
+  "defusedxml",
+  "anthropic>=1",
 ]
 
 [project.optional-dependencies]
