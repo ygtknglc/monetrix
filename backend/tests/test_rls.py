@@ -90,7 +90,7 @@ def test_every_org_table_forces_rls(owner_conn):
     """)).all()
     assert {r[0] for r in rows} >= {
         "accounts", "memberships", "categories", "category_rules", "counterparties", "uploads", "transactions",
-        "query_grants"}
+        "query_grants", "audit_log"}
     assert all(r[1] and r[2] for r in rows), rows
 
 
