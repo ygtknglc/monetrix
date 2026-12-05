@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import get_settings
-from app.routers import accounts, auth, members, uploads
+from app.routers import accounts, auth, categories, members, transactions, uploads
 
 
 @asynccontextmanager
@@ -13,7 +13,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Finance Intelligence Platform", lifespan=lifespan)
-for module in (auth, accounts, members, uploads):
+for module in (auth, accounts, members, uploads, categories, transactions):
     app.include_router(module.router)
 
 
