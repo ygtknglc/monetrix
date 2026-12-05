@@ -1,4 +1,5 @@
-// Regenerates docs/screenshots from a fresh synthetic organization on the local stack.
+// Regenerates docs/screenshots (English) and docs/screenshots/tr (Turkish) from fresh synthetic
+// organizations on the local stack.
 // Usage: npm run screenshots            (no model calls)
 //        npm run screenshots -- --with-ask   (also asks one real, billed question; adds ask and audit)
 import { execFileSync } from "node:child_process";
@@ -15,12 +16,36 @@ if (!["localhost", "127.0.0.1"].includes(base.hostname)) {
 }
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const out = `${root}docs/screenshots`;
-const ORG = "Örnek Market";
-const RULES = [
-  ["kira", "Kira"], ["maaş", "Maaş"], ["satış", "Satış geliri"], ["mal alımı", "Tedarikçi"],
-  ["fatura", "Faturalar"], ["akaryakıt", "Ulaşım"], ["sgk", "Vergi ve SGK"],
-];
+const LANGUAGES = {
+  en: {
+    folder: "docs/screenshots", locale: "en-GB", org: "Sample Market", account: "Main account", flags: ["--english"],
+    mapping: { date: "Date", description: "Description", decimal: ".", amount: "Amount", counterparty: "Counterparty" },
+    rules: [
+      ["rent", "Kira"], ["salary", "Maaş"], ["card sales", "Satış geliri"], ["stock purchase", "Tedarikçi"],
+      ["bill", "Faturalar"], ["fuel", "Ulaşım"], ["social security", "Vergi ve SGK"],
+    ],
+    text: {
+      login: "Welcome back", dashboard: "Balance as of", monthly: "Monthly income and expenses",
+      transactions: "Card sales settlement", forecast: "Expected balance", anomalies: "Possible double payment",
+      askReady: "Ask about your data in plain language.", question: "Your question", example: "Where does my money go?",
+      ask: "Ask", sql: "SQL that ran", audit: "Chain intact",
+    },
+  },
+  tr: {
+    folder: "docs/screenshots/tr", locale: "tr-TR", org: "Örnek Market", account: "Ana hesap", flags: [],
+    mapping: { date: "Tarih", description: "Açıklama", decimal: ",", amount: "Tutar", counterparty: "Karşı Taraf" },
+    rules: [
+      ["kira", "Kira"], ["maaş", "Maaş"], ["satış", "Satış geliri"], ["mal alımı", "Tedarikçi"],
+      ["fatura", "Faturalar"], ["akaryakıt", "Ulaşım"], ["sgk", "Vergi ve SGK"],
+    ],
+    text: {
+      login: "Tekrar hoş geldiniz", dashboard: "itibarıyla bakiye", monthly: "Aylık gelir ve gider",
+      transactions: "POS satış tahsilatı", forecast: "Beklenen bakiye", anomalies: "Olası çift ödeme",
+      askReady: "Verilerinize Türkçe soru sorun.", question: "Sorunuz", example: "Param nereye gidiyor?",
+      ask: "Sor", sql: "Çalışan SQL", audit: "Zincir sağlam",
+    },
+  },
+};
 
 let session = null;
 
@@ -39,26 +64,24 @@ async function call(path, { method = "GET", json, form } = {}) {
 }
 
 // A throwaway account: the password is random and is never printed or stored.
-async function seed() {
+async function seed(language) {
+  session = null;
   const email = `screens-${randomBytes(6).toString("hex")}@example.com`;
   const registered = await call("/auth/register", {
-    method: "POST", json: { email, password: randomBytes(24).toString("base64url"), org_name: ORG },
+    method: "POST", json: { email, password: randomBytes(24).toString("base64url"), org_name: language.org },
   });
-  const org = { id: registered.org_id, name: ORG, role: "owner" };
+  const org = { id: registered.org_id, name: language.org, role: "owner" };
   session = { token: registered.token, org, orgs: [org] };
 
-  const account = await call("/accounts", { method: "POST", json: { name: "Ana hesap", opening_balance: "150000" } });
-  const statement = execFileSync("python3", [`${root}backend/scripts/generate_demo.py`, "1", "--anomalies"]);
+  const account = await call("/accounts", { method: "POST", json: { name: language.account, opening_balance: "150000" } });
+  const statement = execFileSync("python3", [`${root}backend/scripts/generate_demo.py`, "1", "--anomalies", ...language.flags]);
   const form = new FormData();
   form.set("file", new Blob([statement]), "demo.csv");
-  form.set("mapping", JSON.stringify({
-    header_row: 1, date: "Tarih", date_format: "dmy", description: "Açıklama",
-    decimal: ",", amount: "Tutar", counterparty: "Karşı Taraf",
-  }));
+  form.set("mapping", JSON.stringify({ header_row: 1, date_format: "dmy", ...language.mapping }));
   await call(`/accounts/${account.id}/uploads`, { method: "POST", form });
 
   const categories = Object.fromEntries((await call("/categories")).map((c) => [c.name, c.id]));
-  for (const [pattern, name] of RULES) {
+  for (const [pattern, name] of language.rules) {
     const { items } = await call("/transactions?uncategorized=true&limit=200");
     const match = items.find((t) => t.description.replaceAll("İ", "i").toLocaleLowerCase("tr").includes(pattern));
     if (!match) throw new Error(`No uncategorized transaction matches the rule "${pattern}"`);
@@ -70,14 +93,16 @@ async function seed() {
   if (open === 0) throw new Error("The anomaly scan found nothing; the demo data should contain anomalies");
 }
 
-async function capture() {
+async function capture(code, language) {
+  const { folder, text } = language;
   const browser = await chromium.launch({ channel: "chrome" });
   const errors = [];
   try {
     const open = async (signedIn) => {
       const context = await browser.newContext({
-        viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "tr-TR", reducedMotion: "reduce",
+        viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: language.locale, reducedMotion: "reduce",
       });
+      await context.addInitScript((value) => localStorage.setItem("lang", value), code);
       if (signedIn) {
         await context.addInitScript((value) => sessionStorage.setItem("session", value), JSON.stringify(session));
       }
@@ -88,8 +113,8 @@ async function capture() {
     const shoot = async (page, name) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1500); // lets charts finish drawing
-      await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 85 });
-      console.log(`wrote docs/screenshots/${name}.jpg`);
+      await page.screenshot({ path: `${root}${folder}/${name}.jpg`, type: "jpeg", quality: 85 });
+      console.log(`wrote ${folder}/${name}.jpg`);
     };
     const visit = async (page, path, ready) => {
       await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
@@ -97,36 +122,36 @@ async function capture() {
     };
 
     const guest = await open(false);
-    await visit(guest, "/", "Tekrar hoş geldiniz");
+    await visit(guest, "/", text.login);
     await shoot(guest, "login");
 
     const page = await open(true);
-    await visit(page, "/", "itibarıyla bakiye");
+    await visit(page, "/", text.dashboard);
     await shoot(page, "dashboard");
-    await page.getByRole("heading", { name: "Aylık gelir ve gider" })
+    await page.getByRole("heading", { name: text.monthly })
       .evaluate((heading) => window.scrollTo(0, heading.closest("section").getBoundingClientRect().top + window.scrollY - 24));
     await shoot(page, "spending");
-    await visit(page, "/islemler", "POS satış tahsilatı");
+    await visit(page, "/islemler", text.transactions);
     await shoot(page, "transactions");
-    await visit(page, "/tahmin", "Beklenen bakiye");
+    await visit(page, "/tahmin", text.forecast);
     await shoot(page, "forecast");
-    await visit(page, "/anomaliler", "Olası çift ödeme");
+    await visit(page, "/anomaliler", text.anomalies);
     await shoot(page, "anomalies");
 
     if (process.argv.includes("--with-ask")) {
-      await visit(page, "/sor", "Verilerinize Türkçe soru sorun.");
-      await page.getByLabel("Sorunuz").fill("Param nereye gidiyor?");
+      await visit(page, "/sor", text.askReady);
+      await page.getByLabel(text.question).fill(text.example);
       const reply = page.waitForResponse((r) => r.url().endsWith("/api/ask"), { timeout: 120_000 });
-      await page.getByRole("button", { name: "Sor", exact: true }).click();
+      await page.getByRole("button", { name: text.ask, exact: true }).click();
       const status = (await reply).status();
       if (status === 503) {
         throw new Error("--with-ask needs ANTHROPIC_API_KEY in .env; add it, run `docker compose up -d`, and try again");
       }
       if (status !== 200) throw new Error(`The question failed with ${status}; ask.jpg was not written`);
-      await page.getByText("Çalışan SQL").click();
+      await page.getByText(text.sql).click();
       await shoot(page, "ask");
       // Taken only now: without a real question the audit log is empty.
-      await visit(page, "/denetim", "Zincir sağlam");
+      await visit(page, "/denetim", text.audit);
       await shoot(page, "audit");
     }
   } finally {
@@ -136,9 +161,11 @@ async function capture() {
 }
 
 try {
-  mkdirSync(out, { recursive: true });
-  await seed();
-  await capture();
+  for (const [code, language] of Object.entries(LANGUAGES)) {
+    mkdirSync(`${root}${language.folder}`, { recursive: true });
+    await seed(language);
+    await capture(code, language);
+  }
 } catch (error) {
   console.error(error.message);
   process.exit(1);

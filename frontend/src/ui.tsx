@@ -1,3 +1,4 @@
+import { setLang, useLang } from "./i18n";
 import { Sigma, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -35,6 +36,17 @@ export function Empty({ icon, children }: { icon: ReactNode; children: ReactNode
     <div className="card empty">
       <span className="icon-tile">{icon}</span>
       <p>{children}</p>
+    </div>
+  );
+}
+
+export function LangSwitch() {
+  const lang = useLang();
+  return (
+    <div className="lang" role="group" aria-label="Dil / Language">
+      {(["tr", "en"] as const).map((code) => (
+        <button type="button" key={code} aria-pressed={lang === code} onClick={() => setLang(code)}>{code.toUpperCase()}</button>
+      ))}
     </div>
   );
 }

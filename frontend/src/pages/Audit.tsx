@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n";
+import { serverText } from "../server-text";
 import { ScrollText } from "lucide-react";
 import { useState } from "react";
 import { useApi } from "../hooks";
@@ -9,18 +11,21 @@ type Entry = {
   status: Status; reason: string | null; row_count: number | null;
 };
 
-const STATUS: Record<Status, string> = { ok: "Cevaplandı", rejected: "Engellendi", error: "Hata", unanswerable: "Cevaplanamadı" };
+const statuses = (): Record<Status, string> => ({
+  ok: t("Cevaplandı", "Answered"), rejected: t("Engellendi", "Blocked"),
+  error: t("Hata", "Error"), unanswerable: t("Cevaplanamadı", "Not answerable"),
+});
 const PAGE = 50;
-const date = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" });
-const time = new Intl.DateTimeFormat("tr-TR", { timeStyle: "short" });
+const when = (at: Date) =>
+  `${new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(at)} ${new Intl.DateTimeFormat(locale(), { timeStyle: "short" }).format(at)}`;
 
 function Chain() {
   const chain = useApi<{ ok: boolean; entries: number; broken_at: number | null }>("/audit/verify");
   if (chain.error) return <p role="alert">{chain.error}</p>;
   if (!chain.data) return null;
   return chain.data.ok
-    ? <p role="status">Zincir sağlam: {chain.data.entries} kayıt.</p>
-    : <p role="alert">Zincir {chain.data.broken_at}. kayıtta bozulmuş.</p>;
+    ? <p role="status">{t(`Zincir sağlam: ${chain.data.entries} kayıt.`, `Chain intact. Records: ${chain.data.entries}.`)}</p>
+    : <p role="alert">{t(`Zincir ${chain.data.broken_at}. kayıtta bozulmuş.`, `The chain is broken at record ${chain.data.broken_at}.`)}</p>;
 }
 
 export default function Audit() {
@@ -33,18 +38,18 @@ export default function Audit() {
 
   return (
     <>
-      <PageHead title="Denetim" hint="Kim ne sordu, hangi SQL çalıştı, ne engellendi.">
-        <label>Durum
+      <PageHead title={t("Denetim", "Audit")} hint={t("Kim ne sordu, hangi SQL çalıştı, ne engellendi.", "Who asked what, which SQL ran, what was blocked.")}>
+        <label>{t("Durum", "Status")}
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
-            <option value="">Tümü</option>
-            {Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            <option value="">{t("Tümü", "All")}</option>
+            {Object.entries(statuses()).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
       </PageHead>
       <Chain />
       {list.error && <p role="alert">{list.error}</p>}
       {list.data && total === 0 && (
-        <Empty icon={<ScrollText aria-hidden />}>{status ? "Bu durumda kayıt yok." : "Henüz soru sorulmadı."}</Empty>
+        <Empty icon={<ScrollText aria-hidden />}>{status ? t("Bu durumda kayıt yok.", "No records with this status.") : t("Henüz soru sorulmadı.", "No questions yet.")}</Empty>
       )}
       <div className="stack">
         {list.data?.items.map((entry) => {
@@ -53,11 +58,11 @@ export default function Audit() {
             <article className="card entry" key={entry.seq}>
               <p className="question">{entry.question}</p>
               <small>
-                {date.format(at)} {time.format(at)}, {entry.user_email ?? "bilinmeyen kullanıcı"}
-                {entry.row_count !== null && `, ${entry.row_count} satır`}
-                <span className={`badge ${entry.status}`}>{STATUS[entry.status]}</span>
+                {when(at)}, {entry.user_email ?? t("bilinmeyen kullanıcı", "unknown user")}
+                {entry.row_count !== null && `, ${entry.row_count} ${t("satır", "rows")}`}
+                <span className={`badge ${entry.status}`}>{statuses()[entry.status]}</span>
               </small>
-              {entry.reason && <p className="muted">{entry.reason}</p>}
+              {entry.reason && <p className="muted">{serverText(entry.reason)}</p>}
               {entry.sql && (
                 <details className="sql">
                   <summary>SQL</summary>
@@ -70,9 +75,9 @@ export default function Audit() {
       </div>
       {total > PAGE && (
         <div className="pager">
-          <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Daha yeni</button>
+          <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>{t("Daha yeni", "Newer")}</button>
           <span className="muted">{page + 1} / {Math.ceil(total / PAGE)}</span>
-          <button className="secondary" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Daha eski</button>
+          <button className="secondary" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>{t("Daha eski", "Older")}</button>
         </div>
       )}
     </>

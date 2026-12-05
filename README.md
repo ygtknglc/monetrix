@@ -12,8 +12,8 @@ the database. Upload a bank statement, see where the money goes, forecast the ne
 questions in plain language without letting model-written SQL near anyone else's data.
 
 Built with FastAPI, PostgreSQL 16 (row-level security), React, TypeScript and the Claude API. The
-interface is Turkish. A portfolio project meant to run on your own computer. All screenshots show
-synthetic data.
+interface is available in English and Turkish. A portfolio project meant to run on your own computer. All
+screenshots show synthetic data.
 
 ![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
 
@@ -40,16 +40,16 @@ docker compose up -d --build
 
 On Windows, type `python` instead of `python3`. The first build downloads images and takes a few minutes.
 
-Then open http://localhost:8080 and:
+Then open http://localhost:8080. The language follows your browser; the **TR / EN** switch changes it.
 
-1. Create an account with "Yeni hesap oluştur" (any e-mail address, a password of at least 12
+1. Create an account with "Create a new account" (any e-mail address, a password of at least 12
    characters). It is stored only in your local database.
-2. Under **Hesaplar**, add a bank account with an opening balance of `150000`.
-3. Under **Yükle**, choose [`docs/sample/demo.csv`](docs/sample/demo.csv) (synthetic data), press
-   "Sütunları oku", then "İçe aktar".
-4. Look at **Pano**, **Tahmin** and **Anomaliler**.
+2. Under **Accounts**, add a bank account with an opening balance of `150000`.
+3. Under **Upload**, choose [`docs/sample/demo-en.csv`](docs/sample/demo-en.csv) (synthetic data), press
+   "Read columns", then "Import". With the interface in Turkish, use [`demo.csv`](docs/sample/demo.csv).
+4. Look at the **Dashboard**, **Forecast** and **Anomalies**.
 
-The sample is not categorized yet: pick a category for a row under **İşlemler** and apply it to similar rows.
+The sample is not categorized yet: pick a category for a row under **Transactions** and apply it to similar rows.
 
 Stop the app with `docker compose down`. `docker compose down -v` also deletes all of its data.
 
@@ -98,10 +98,11 @@ Details and what is *not* protected: [threat model](docs/threat-model.md), [arch
 - Registration and login (Argon2 password hashes, 30-minute JWT, server-side sign-out), `owner` and `viewer` roles
 - Member management: an owner adds registered users by e-mail and removes them
 - Bank accounts with IBAN encrypted in the application layer and masked in responses
-- CSV/XLSX statement upload with column mapping, Turkish number and date formats, duplicate detection
+- CSV/XLSX statement upload with column mapping, Turkish and English number formats, duplicate detection
 - Dashboard: balance over time, monthly income and expense, spending by category
 - Questions, 30/60/90-day forecast, unusual and double payments, audit page
 - Rate limits on model requests and failed logins
+- English and Turkish interface; AI answers follow the chosen language. Amounts are in Turkish lira
 
 ## Configuration notes
 
@@ -112,7 +113,7 @@ http://localhost:8000, with interactive docs at http://localhost:8000/docs.
 To generate other synthetic statements:
 
 ```bash
-python3 backend/scripts/generate_demo.py 7 --anomalies > my-demo.csv
+python3 backend/scripts/generate_demo.py 7 --anomalies --english > my-demo.csv
 ```
 
 In Windows PowerShell 5 this redirect produces an encoding the upload rejects; use the committed sample there.
@@ -145,7 +146,7 @@ cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
 ## AI categorization (optional)
 
 Without `ANTHROPIC_API_KEY` in `.env` nothing leaves your machine. With it, an owner can press
-"categorize with AI". Only then, for uncategorized rows, the masked description and the direction
+"Categorize with AI". Only then, for uncategorized rows, the masked description and the direction
 (money in or out) are sent to the Anthropic API, along with the category names. Usage is billed to
 your key. After editing `.env`, run `docker compose up -d` (a plain restart does not reload it).
 The model is set by `LLM_MODEL`. A key exported in your shell overrides `.env`.
@@ -186,7 +187,7 @@ Runs after every upload and category change; an owner can also rescan. Only expe
   1.5 times the median.
 - **Possible double payment:** the same amount to the same payee within 3 days.
 
-These are hints, not proof: a legitimate second delivery looks like a double payment. "Sorun yok"
+These are hints, not proof: a legitimate second delivery looks like a double payment. "It is fine"
 dismisses a finding and the dismissal survives later scans.
 
 An owner can ask for an explanation of one finding (needs an API key, billed). The answer is stored and
@@ -212,7 +213,8 @@ With the stack running locally and Google Chrome installed:
 cd frontend && npm run screenshots
 ```
 
-Each run registers a new throwaway synthetic organization in the local database. `npm run screenshots -- --with-ask`
+Each run registers two throwaway synthetic organizations in the local database and writes English images to
+`docs/screenshots` and Turkish ones to `docs/screenshots/tr`. `npm run screenshots -- --with-ask`
 also asks one real question and writes `ask.jpg` and `audit.jpg` (needs an API key, billed).
 
 ## Tests

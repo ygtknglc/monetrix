@@ -55,3 +55,20 @@ def test_default_demo_output_unchanged():
 def test_committed_sample_matches_the_generator():
     sample = Path(__file__).resolve().parents[2] / "docs" / "sample" / "demo.csv"
     assert sample.read_text(encoding="utf-8") == generate(1, anomalies=True)
+
+
+def test_english_demo_is_the_same_statement_in_english():
+    text = generate(1, anomalies=True, english=True)
+    assert text.splitlines()[0] == "Date;Description;Amount;Counterparty"
+    assert text.isascii()
+    mapping = Mapping(header_row=1, date="Date", date_format="dmy", description="Description", decimal=".",
+                      amount="Amount", counterparty="Counterparty")
+    english, errors = parse_rows(read_rows(text.encode(), "demo.csv"), mapping)
+    assert not errors
+    turkish = payments(1, anomalies=True)
+    assert [(r.booked_on, r.amount) for r in english] == [(p.booked_on, p.amount) for p in turkish]
+
+
+def test_committed_english_sample_matches_the_generator():
+    sample = Path(__file__).resolve().parents[2] / "docs" / "sample" / "demo-en.csv"
+    assert sample.read_text(encoding="utf-8") == generate(1, anomalies=True, english=True)

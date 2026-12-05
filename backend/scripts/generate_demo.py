@@ -1,4 +1,4 @@
-"""Write a fully synthetic bank statement: python3 scripts/generate_demo.py [seed] [--anomalies] > demo.csv"""
+"""Write a fully synthetic bank statement: python3 scripts/generate_demo.py [seed] [--anomalies] [--english] > demo.csv"""
 
 import random
 import sys
@@ -7,11 +7,25 @@ from datetime import date
 MONTHS = [(2025, 12)] + [(2026, m) for m in range(1, 12)]
 
 
-def _amount(value: float) -> str:
-    return f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
+ENGLISH = {
+    "Dükkan kira ödemesi": "Shop rent payment", "Örnek Gayrimenkul": "Sample Realty",
+    "Maaş ödemesi": "Salary payment", "Personel Hesabı": "Payroll Account",
+    "Elektrik faturası": "Electricity bill", "Örnek Elektrik": "Sample Power",
+    "Muhasebe programı aboneliği": "Accounting software subscription", "Örnek Yazılım": "Sample Software",
+    "SGK prim ödemesi": "Social security premium", "SGK": "Social Security Office",
+    "Hesap işletim ücreti": "Account maintenance fee",
+    "POS satış tahsilatı": "Card sales settlement", "Banka POS": "Bank POS",
+    "Mal alımı havalesi": "Stock purchase transfer", "Deneme Toptan Gıda": "Trial Food Wholesale",
+    "Akaryakıt": "Fuel", "Örnek Petrol": "Sample Petrol", "": "",
+}
 
 
-def generate(seed: int = 1, anomalies: bool = False) -> str:
+def _amount(value: float, english: bool) -> str:
+    text = f"{value:,.2f}"
+    return text if english else text.translate(str.maketrans(",.", ".,"))
+
+
+def generate(seed: int = 1, anomalies: bool = False, english: bool = False) -> str:
     rng = random.Random(seed)
     rows: list[tuple[date, str, float, str]] = []
     for year, month in MONTHS:
@@ -35,11 +49,14 @@ def generate(seed: int = 1, anomalies: bool = False) -> str:
         for day in (17, 18):
             rows.append((date(year, month, day), "Mal alımı havalesi", -17850.0, "Deneme Toptan Gıda"))
         rows.append((date(year, month, 22), "Elektrik faturası", -28400.0, "Örnek Elektrik"))
-    lines = ["Tarih;Açıklama;Tutar;Karşı Taraf"]
-    lines += [f"{d:%d.%m.%Y};{text};{_amount(value)};{who}" for d, text, value, who in sorted(rows)]
+    say = ENGLISH.__getitem__ if english else str
+    day = "%d/%m/%Y" if english else "%d.%m.%Y"
+    lines = ["Date;Description;Amount;Counterparty" if english else "Tarih;Açıklama;Tutar;Karşı Taraf"]
+    lines += [f"{d:{day}};{say(text)};{_amount(value, english)};{say(who)}" for d, text, value, who in sorted(rows)]
     return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
-    arguments = [a for a in sys.argv[1:] if a != "--anomalies"]
-    sys.stdout.write(generate(int(arguments[0]) if arguments else 1, anomalies="--anomalies" in sys.argv))
+    arguments = [a for a in sys.argv[1:] if not a.startswith("--")]
+    sys.stdout.write(generate(int(arguments[0]) if arguments else 1,
+                              anomalies="--anomalies" in sys.argv, english="--english" in sys.argv))

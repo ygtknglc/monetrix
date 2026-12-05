@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Landmark } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
@@ -51,27 +52,27 @@ export default function Accounts() {
 
   return (
     <>
-      <PageHead title="Hesaplar" hint="Açılış bakiyesi, en eski işlemden önceki bakiyedir." />
+      <PageHead title={t("Hesaplar", "Accounts")} hint={t("Açılış bakiyesi, en eski işlemden önceki bakiyedir.", "The opening balance is the balance before the oldest transaction.")} />
       {(error || accounts.error) && <p role="alert">{error || accounts.error}</p>}
       {accounts.data?.length === 0 && (
-        <Empty icon={<Landmark aria-hidden />}>Henüz hesap yok. Döküm yüklemek için önce bir hesap ekleyin.</Empty>
+        <Empty icon={<Landmark aria-hidden />}>{t("Henüz hesap yok. Döküm yüklemek için önce bir hesap ekleyin.", "No accounts yet. Add one before uploading a statement.")}</Empty>
       )}
       {!!accounts.data?.length && (
         <div className="account-grid">
           {accounts.data.map((a) => (
             <article className="card" key={a.id}>
               <div className="row"><span className="icon-tile"><Landmark aria-hidden /></span>
-                <div><h2>{a.name}</h2><small>{a.iban_masked ?? "IBAN girilmedi"}</small></div>
+                <div><h2>{a.name}</h2><small>{a.iban_masked ?? t("IBAN girilmedi", "No IBAN")}</small></div>
               </div>
-              <div><small>Açılış bakiyesi</small><div className="value">{formatTRY(a.opening_balance)}</div></div>
+              <div><small>{t("Açılış bakiyesi", "Opening balance")}</small><div className="value">{formatTRY(a.opening_balance)}</div></div>
               {owner && (editing === a.id ? (
                 <form className="row" onSubmit={setOpening}>
-                  <label>Yeni bakiye<input name="opening" required inputMode="decimal" defaultValue={a.opening_balance} autoFocus /></label>
-                  <button>Kaydet</button>
-                  <button type="button" className="quiet" onClick={() => setEditing("")}>Vazgeç</button>
+                  <label>{t("Yeni bakiye", "New balance")}<input name="opening" required inputMode="decimal" defaultValue={a.opening_balance} autoFocus /></label>
+                  <button>{t("Kaydet", "Save")}</button>
+                  <button type="button" className="quiet" onClick={() => setEditing("")}>{t("Vazgeç", "Cancel")}</button>
                 </form>
               ) : (
-                <button className="secondary" onClick={() => setEditing(a.id)}>Bakiyeyi düzelt</button>
+                <button className="secondary" onClick={() => setEditing(a.id)}>{t("Bakiyeyi düzelt", "Correct the balance")}</button>
               ))}
             </article>
           ))}
@@ -79,12 +80,12 @@ export default function Accounts() {
       )}
       {owner && (
         <form onSubmit={add} className="card">
-          <div className="card-head"><h2>Yeni hesap</h2></div>
+          <div className="card-head"><h2>{t("Yeni hesap", "New account")}</h2></div>
           <div className="fields">
-            <label>Hesap adı<input name="name" required maxLength={200} /></label>
-            <label>IBAN (isteğe bağlı)<input name="iban" maxLength={64} placeholder="TR…" /></label>
-            <label>Açılış bakiyesi<input name="opening" required inputMode="decimal" defaultValue="0" /></label>
-            <button>Hesap ekle</button>
+            <label>{t("Hesap adı", "Account name")}<input name="name" required maxLength={200} /></label>
+            <label>{t("IBAN (isteğe bağlı)", "IBAN (optional)")}<input name="iban" maxLength={64} placeholder="TR…" /></label>
+            <label>{t("Açılış bakiyesi", "Opening balance")}<input name="opening" required inputMode="decimal" defaultValue="0" /></label>
+            <button>{t("Hesap ekle", "Add account")}</button>
           </div>
         </form>
       )}

@@ -30,6 +30,14 @@ class Identity:
     org_id: uuid.UUID
 
 
+def language(accept_language: Annotated[str | None, Header()] = None) -> str:
+    """The interface language of the caller: English if asked for first, otherwise Turkish."""
+    return "en" if isinstance(accept_language, str) and accept_language.lower().startswith("en") else "tr"
+
+
+Language = Annotated[str, Depends(language)]
+
+
 def current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> uuid.UUID:

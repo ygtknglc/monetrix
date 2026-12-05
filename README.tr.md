@@ -11,7 +11,7 @@ bir güvenlik katmanı vardır: yapay zekânın yazdığı SQL başka bir işlet
 FastAPI, PostgreSQL 16 (satır düzeyi güvenlik), React, TypeScript ve Claude API ile yazıldı. Kendi
 bilgisayarınızda çalıştırmak için hazırlanmış bir portföy projesidir. Ekran görüntülerindeki veriler sentetiktir.
 
-![Sentetik verilerle pano](docs/screenshots/dashboard.jpg)
+![Sentetik verilerle pano](docs/screenshots/tr/dashboard.jpg)
 
 ## Hızlı başlangıç
 
@@ -36,7 +36,8 @@ docker compose up -d --build
 
 Windows'ta `python3` yerine `python` yazın. İlk kurulum imajları indirdiği için birkaç dakika sürer.
 
-Ardından http://localhost:8080 adresini açın:
+Ardından http://localhost:8080 adresini açın. Arayüz Türkçe ve İngilizcedir: dil tarayıcınıza göre seçilir,
+**TR / EN** düğmesiyle değiştirilir. Yapay zekâ cevapları seçili dilde gelir; tutarlar Türk lirasıdır.
 
 1. "Yeni hesap oluştur" ile kayıt olun (herhangi bir e-posta, en az 12 karakterlik parola). Bilgiler
    yalnız sizin bilgisayarınızdaki veritabanında kalır.
@@ -57,7 +58,7 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 | Özellik | Nasıl çalışır | Anahtar yoksa |
 |---|---|---|
 | İşlem kategorileme | önce sizin kurallarınız, kalanlar için isteğe bağlı yapay zekâ | yalnız kurallar |
-| Türkçe soru sorma | yapay zekâ SQL yazar ve sonucu açıklar | kullanılamaz |
+| Doğal dilde soru sorma | yapay zekâ SQL yazar ve sonucu açıklar | kullanılamaz |
 | Anomali açıklaması | istek üzerine yapay zekâ | kullanılamaz |
 | Nakit tahmini | istatistik | çalışır |
 | Anomali tespiti | istatistik | çalışır |

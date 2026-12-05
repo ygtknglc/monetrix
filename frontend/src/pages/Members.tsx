@@ -1,10 +1,10 @@
+import { t } from "../i18n";
 import { type FormEvent, useState } from "react";
 import { api } from "../api";
 import { useApi } from "../hooks";
 import { PageHead } from "../ui";
 
 type Member = { user_id: string; email: string; role: "owner" | "viewer"; you: boolean };
-const ROLE = { owner: "İşletme sahibi", viewer: "Görüntüleyici" };
 
 export default function Members() {
   const list = useApi<Member[]>("/members");
@@ -36,35 +36,35 @@ export default function Members() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const body = JSON.stringify({ email: data.get("email"), role: data.get("role") });
-    if (await run(() => api("/members", { method: "POST", body }), "Üye eklendi. İşletmeyi görmek için yeniden giriş yapmalı."))
+    if (await run(() => api("/members", { method: "POST", body }), t("Üye eklendi. İşletmeyi görmek için yeniden giriş yapmalı.", "Member added. They need to sign in again to see the business.")))
       form.reset();
   }
 
   const remove = (member: Member) =>
-    run(() => api(`/members/${member.user_id}`, { method: "DELETE" }), "Üye çıkarıldı; erişimi hemen sona erdi.");
+    run(() => api(`/members/${member.user_id}`, { method: "DELETE" }), t("Üye çıkarıldı; erişimi hemen sona erdi.", "Member removed; their access ended immediately."));
 
   return (
     <>
-      <PageHead title="Üyeler" hint="Bu işletmenin verilerini kimlerin görebildiği." />
+      <PageHead title={t("Üyeler", "Members")} hint={t("Bu işletmenin verilerini kimlerin görebildiği.", "Who can see this business's data.")} />
       {message && <p role="status">{message}</p>}
       {(error || list.error) && <p role="alert">{error || list.error}</p>}
       {list.data && (
         <div className="card flush scroll">
           <table>
-            <thead><tr><th>E-posta</th><th>Rol</th><th className="num">İşlem</th></tr></thead>
+            <thead><tr><th>{t("E-posta", "E-mail")}</th><th>{t("Rol", "Role")}</th><th className="num">{t("İşlem", "Action")}</th></tr></thead>
             <tbody>
               {list.data.map((m) => (
                 <tr key={m.user_id}>
                   <td><strong>{m.email}</strong></td>
-                  <td>{ROLE[m.role]}</td>
+                  <td>{m.role === "owner" ? t("İşletme sahibi", "Owner") : t("Görüntüleyici", "Viewer")}</td>
                   <td className="num">
-                    {m.you ? <span className="badge">Siz</span> : removing === m.user_id ? (
+                    {m.you ? <span className="badge">{t("Siz", "You")}</span> : removing === m.user_id ? (
                       <>
-                        <button disabled={busy} onClick={() => remove(m)}>Evet, çıkar</button>{" "}
-                        <button className="quiet" onClick={() => setRemoving("")}>Vazgeç</button>
+                        <button disabled={busy} onClick={() => remove(m)}>{t("Evet, çıkar", "Yes, remove")}</button>{" "}
+                        <button className="quiet" onClick={() => setRemoving("")}>{t("Vazgeç", "Cancel")}</button>
                       </>
                     ) : (
-                      <button className="secondary" onClick={() => setRemoving(m.user_id)}>Çıkar</button>
+                      <button className="secondary" onClick={() => setRemoving(m.user_id)}>{t("Çıkar", "Remove")}</button>
                     )}
                   </td>
                 </tr>
@@ -74,16 +74,16 @@ export default function Members() {
         </div>
       )}
       <form onSubmit={add} className="card">
-        <div className="card-head"><h2>Üye ekle</h2><small>Kişinin önce kendi hesabını oluşturmuş olması gerekir.</small></div>
+        <div className="card-head"><h2>{t("Üye ekle", "Add a member")}</h2><small>{t("Kişinin önce kendi hesabını oluşturmuş olması gerekir.", "The person needs to have registered first.")}</small></div>
         <div className="fields">
-          <label>E-posta<input name="email" type="email" required maxLength={320} /></label>
-          <label>Rol
+          <label>{t("E-posta", "E-mail")}<input name="email" type="email" required maxLength={320} /></label>
+          <label>{t("Rol", "Role")}
             <select name="role" defaultValue="viewer">
-              <option value="viewer">Görüntüleyici (yalnız okur)</option>
-              <option value="owner">İşletme sahibi (tam yetki)</option>
+              <option value="viewer">{t("Görüntüleyici (yalnız okur)", "Viewer (read only)")}</option>
+              <option value="owner">{t("İşletme sahibi (tam yetki)", "Owner (full access)")}</option>
             </select>
           </label>
-          <button disabled={busy}>Üye ekle</button>
+          <button disabled={busy}>{t("Üye ekle", "Add member")}</button>
         </div>
       </form>
     </>

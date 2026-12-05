@@ -210,3 +210,19 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .stale { opacity: .5; pointer-events: none; }
+
+/* language switch */
+.lang { display: inline-flex; align-self: start; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; }
+.lang button { min-height: 26px; padding: .1rem .65rem; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-size: .72rem; }
+.lang button:hover:not(:disabled) { background: var(--surface); color: var(--ink); }
+.lang button[aria-pressed="true"], .lang button[aria-pressed="true"]:hover { background: var(--gold-soft); color: var(--gold-bright); }
+aside .lang { margin: -.5rem .5rem; }
+.auth main .lang { float: right; margin-top: -.2rem; }
+@media (max-width: 960px) {
+  aside .lang { margin: 0 0 0 auto; align-self: center; }
+  aside .who { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  aside .who { width: 100%; order: 2; }
+  aside .who strong { max-width: none; }
+}

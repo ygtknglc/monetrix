@@ -139,4 +139,5 @@ class Anomaly(Base):
     score: Mapped[Decimal] = mapped_column(Numeric(18, 2))
     dismissed: Mapped[bool] = mapped_column(default=False)
     explanation: Mapped[str | None] = mapped_column(Text)
+    explanation_lang: Mapped[str] = mapped_column(String(2), default="tr")
     detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

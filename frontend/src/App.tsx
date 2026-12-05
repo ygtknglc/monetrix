@@ -1,5 +1,6 @@
 import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, ScrollText, Sparkles, TriangleAlert, TrendingUp, Upload as UploadIcon, Users, Wallet } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
+import { locale, t, useLang } from "./i18n";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import Accounts from "./pages/Accounts";
@@ -12,21 +13,30 @@ import Login from "./pages/Login";
 import Members from "./pages/Members";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
-import { Logo, TAGLINE } from "./ui";
+import { LangSwitch, Logo, TAGLINE } from "./ui";
 
 const LINKS = [
-  { to: "/", label: "Pano", Icon: LayoutDashboard },
-  { to: "/sor", label: "Sor", Icon: MessageCircleQuestion, ai: true },
-  { to: "/tahmin", label: "Tahmin", Icon: TrendingUp },
-  { to: "/anomaliler", label: "Anomaliler", Icon: TriangleAlert, ai: true },
-  { to: "/islemler", label: "İşlemler", Icon: ArrowLeftRight, ai: true },
-  { to: "/yukle", label: "Yükle", Icon: UploadIcon },
-  { to: "/hesaplar", label: "Hesaplar", Icon: Wallet },
-  { to: "/uyeler", label: "Üyeler", Icon: Users, ownerOnly: true },
-  { to: "/denetim", label: "Denetim", Icon: ScrollText, ownerOnly: true },
+  { to: "/", label: ["Pano", "Dashboard"], Icon: LayoutDashboard },
+  { to: "/sor", label: ["Sor", "Ask"], Icon: MessageCircleQuestion, ai: true },
+  { to: "/tahmin", label: ["Tahmin", "Forecast"], Icon: TrendingUp },
+  { to: "/anomaliler", label: ["Anomaliler", "Anomalies"], Icon: TriangleAlert, ai: true },
+  { to: "/islemler", label: ["İşlemler", "Transactions"], Icon: ArrowLeftRight, ai: true },
+  { to: "/yukle", label: ["Yükle", "Upload"], Icon: UploadIcon },
+  { to: "/hesaplar", label: ["Hesaplar", "Accounts"], Icon: Wallet },
+  { to: "/uyeler", label: ["Üyeler", "Members"], Icon: Users, ownerOnly: true },
+  { to: "/denetim", label: ["Denetim", "Audit"], Icon: ScrollText, ownerOnly: true },
 ];
 
 export default function App() {
+  const lang = useLang();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  // Remounting on a change of language redraws every text and fetches server messages again.
+  return <Fragment key={lang}><Shell /></Fragment>;
+}
+
+function Shell() {
   const { session, logout, switchOrg } = useAuth();
   const { pathname } = useLocation();
   const menu = useRef<HTMLElement>(null);
@@ -47,25 +57,26 @@ export default function App() {
           {LINKS.filter((link) => owner || !link.ownerOnly).map(({ to, label, Icon, ai }) => (
             <NavLink key={to} to={to} end={to === "/"}>
               <Icon size={18} aria-hidden />
-              {label}
-              {ai && <span className="ai-mark" aria-hidden title="Yapay zekâ kullanır"><Sparkles size={13} /></span>}
+              {t(label[0], label[1])}
+              {ai && <span className="ai-mark" aria-hidden title={t("Yapay zekâ kullanır", "Uses AI")}><Sparkles size={13} /></span>}
             </NavLink>
           ))}
         </nav>
-        <p className="legend"><Sparkles size={13} aria-hidden />işareti yapay zekâ kullanan bölümleri gösterir</p>
+        <p className="legend"><Sparkles size={13} aria-hidden />{t("işareti yapay zekâ kullanan bölümleri gösterir", "marks the sections that use AI")}</p>
+        <LangSwitch />
         <div className="who">
-          <span className="avatar" aria-hidden>{session.org.name.slice(0, 1).toLocaleUpperCase("tr")}</span>
+          <span className="avatar" aria-hidden>{session.org.name.slice(0, 1).toLocaleUpperCase(locale())}</span>
           <div>
             {session.orgs.length > 1 ? (
-              <select aria-label="İşletme" value={session.org.id} onChange={(e) => switchOrg(e.target.value)}>
+              <select aria-label={t("İşletme", "Business")} value={session.org.id} onChange={(e) => switchOrg(e.target.value)}>
                 {session.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
               </select>
             ) : (
               <strong>{session.org.name}</strong>
             )}
-            <small>{session.org.role === "owner" ? "İşletme sahibi" : "Görüntüleyici"}</small>
+            <small>{session.org.role === "owner" ? t("İşletme sahibi", "Owner") : t("Görüntüleyici", "Viewer")}</small>
           </div>
-          <button className="icon-button" onClick={logout} aria-label="Çıkış yap" title="Çıkış yap">
+          <button className="icon-button" onClick={logout} aria-label={t("Çıkış yap", "Sign out")} title={t("Çıkış yap", "Sign out")}>
             <LogOut size={18} aria-hidden />
           </button>
         </div>

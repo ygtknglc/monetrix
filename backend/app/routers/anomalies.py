@@ -10,7 +10,7 @@ from app import ratelimit
 from app.ask.llm import Analyst, get_analyst
 from app.categorize.llm import LLMError
 from app.categorize.masking import mask, pseudonyms, unmask
-from app.deps import Identity, Org, OrgContext, Owner, identity, open_org
+from app.deps import Identity, Language, Org, OrgContext, Owner, identity, open_org
 from app.insights.scan import scan
 from app.models import Anomaly, Category, Counterparty, Transaction
 
@@ -31,11 +31,12 @@ def _query(org_id: uuid.UUID):
 
 
 @router.get("")
-def list_anomalies(context: Org) -> list[dict]:
+def list_anomalies(context: Org, language: Language) -> list[dict]:
     return [
         {
             "id": anomaly.id, "kind": anomaly.kind, "baseline": str(anomaly.baseline), "score": str(anomaly.score),
-            "dismissed": anomaly.dismissed, "explanation": anomaly.explanation, "related_booked_on": related_on,
+            "dismissed": anomaly.dismissed, "related_booked_on": related_on,
+            "explanation": anomaly.explanation if anomaly.explanation_lang == language else None,
             "transaction": {
                 "id": transaction.id, "booked_on": transaction.booked_on, "amount": str(transaction.amount),
                 "description": transaction.description, "counterparty": counterparty, "category": category,
@@ -74,12 +75,13 @@ def explain(
     anomaly_id: uuid.UUID,
     who: Annotated[Identity, Depends(identity)],  # not Org: no transaction during the model call
     analyst: Annotated[Analyst | None, Depends(get_analyst)],
+    language: Language,
 ) -> dict:
     with open_org(who.user_id, who.org_id) as context:
         if context.role != "owner":
             raise HTTPException(403, "Owner role required")
         anomaly = _get(context, anomaly_id)
-        if anomaly.explanation:
+        if anomaly.explanation and anomaly.explanation_lang == language:
             return {"explanation": anomaly.explanation}
         _, transaction, counterparty, category, related_on = context.session.execute(
             _query(who.org_id).where(Anomaly.id == anomaly_id)
@@ -107,5 +109,5 @@ def explain(
         related = anomaly.related_transaction_id
         if (anomaly.baseline, related) != basis:
             raise HTTPException(409, "Bulgu bu sırada değişti. Yeniden deneyin.")
-        anomaly.explanation = text
+        anomaly.explanation, anomaly.explanation_lang = text, language
     return {"explanation": text}

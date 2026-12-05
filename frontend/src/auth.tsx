@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { api, loadSession, type Org, saveSession, type Session } from "./api";
 
@@ -27,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      if (!body.orgs.length) throw new Error("Bu kullanıcının bağlı olduğu bir işletme yok");
+      if (!body.orgs.length) throw new Error(t("Bu kullanıcının bağlı olduğu bir işletme yok", "This user does not belong to any business"));
       saveSession({ token: body.token, org: body.orgs[0], orgs: body.orgs });
     },
     async register(email, password, orgName) {

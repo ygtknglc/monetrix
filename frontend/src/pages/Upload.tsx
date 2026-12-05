@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import { serverText } from "../server-text";
 import { FileSpreadsheet } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
@@ -9,21 +11,23 @@ import { PageHead } from "../ui";
 type Preview = { columns: string[]; rows: string[][] };
 type Result = { imported: number; skipped: number; failed: number; errors: { line: number; reason: string }[] };
 
-const guess = (columns: string[], pattern: RegExp) => columns.find((c) => pattern.test(c.toLocaleLowerCase("tr"))) ?? "";
+// Both lowercasings, so that "DEBIT" and "AÇIKLAMA" are each recognised.
+const guess = (columns: string[], pattern: RegExp) =>
+  columns.find((c) => pattern.test(c.toLowerCase()) || pattern.test(c.toLocaleLowerCase("tr"))) ?? "";
 
 function initialMapping(columns: string[]) {
-  const debit = guess(columns, /borç|borc/);
-  const credit = guess(columns, /alacak/);
+  const debit = guess(columns, /borç|borc|debit/);
+  const credit = guess(columns, /alacak|credit/);
   return {
     date: guess(columns, /tarih|date/),
     date_format: "dmy",
     description: guess(columns, /açıklama|aciklama|description/),
-    decimal: ",",
+    decimal: t(",", "."),
     style: debit && credit ? "pair" : "single",
     amount: guess(columns, /tutar|miktar|amount/),
     debit,
     credit,
-    counterparty: guess(columns, /karşı|alıcı|gönderen|unvan/),
+    counterparty: guess(columns, /karşı|alıcı|gönderen|unvan|counterparty|payee/),
   };
 }
 
@@ -39,7 +43,7 @@ export default function Upload() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (!owner) return <p>Döküm yüklemeyi yalnız işletme sahibi yapabilir.</p>;
+  if (!owner) return <p>{t("Döküm yüklemeyi yalnız işletme sahibi yapabilir.", "Only the owner can upload statements.")}</p>;
   const account = accountId || accounts.data?.[0]?.id;
 
   async function send<T>(path: string, fields: Record<string, string>): Promise<T | null> {
@@ -60,7 +64,7 @@ export default function Upload() {
 
   async function readColumns(event: FormEvent) {
     event.preventDefault();
-    if (!file) return setError("Önce bir dosya seçin.");
+    if (!file) return setError(t("Önce bir dosya seçin.", "Choose a file first."));
     setResult(null);
     const reply = await send<Preview>("/uploads/preview", { header_row: String(headerRow) });
     setPreview(reply);
@@ -92,7 +96,7 @@ export default function Upload() {
     <label>
       {label}
       <select required={required} value={mapping[key]} onChange={(e) => setMapping({ ...mapping, [key]: e.target.value })}>
-        <option value="">{required ? "Seçin" : "Yok"}</option>
+        <option value="">{required ? t("Seçin", "Choose") : t("Yok", "None")}</option>
         {preview!.columns.map((c, i) => <option key={i} value={c}>{c}</option>)}
       </select>
     </label>
@@ -108,43 +112,43 @@ export default function Upload() {
 
   return (
     <>
-      <PageHead title="Döküm yükle" hint="Dosya saklanmaz; yalnız işlemler kaydedilir." />
-      {accounts.data?.length === 0 && <p role="status">Önce <Link to="/hesaplar">bir hesap ekleyin</Link>.</p>}
+      <PageHead title={t("Döküm yükle", "Upload a statement")} hint={t("Dosya saklanmaz; yalnız işlemler kaydedilir.", "The file is not stored; only the transactions are saved.")} />
+      {accounts.data?.length === 0 && <p role="status">{t("Önce", "First")} <Link to="/hesaplar">{t("bir hesap ekleyin", "add an account")}</Link>.</p>}
       {error && <p role="alert">{error}</p>}
       <form onSubmit={readColumns} className="card stack">
         <label className="dropzone">
           <span className="icon-tile" aria-hidden><FileSpreadsheet /></span>
-          <strong aria-hidden>{file ? file.name : "Dosyayı sürükleyin ya da seçmek için tıklayın"}</strong>
-          <small aria-hidden>CSV veya XLSX, en fazla 5 MB</small>
-          <input aria-label="Döküm dosyası" type="file" accept=".csv,.txt,.xlsx" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />
+          <strong aria-hidden>{file ? file.name : t("Dosyayı sürükleyin ya da seçmek için tıklayın", "Drop a file here, or click to choose")}</strong>
+          <small aria-hidden>{t("CSV veya XLSX, en fazla 5 MB", "CSV or XLSX, up to 5 MB")}</small>
+          <input aria-label={t("Döküm dosyası", "Statement file")} type="file" accept=".csv,.txt,.xlsx" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />
         </label>
         <div className="row">
           <label>
-            Hesap
+            {t("Hesap", "Account")}
             <select value={account ?? ""} onChange={(e) => setAccountId(e.target.value)}>
               {accounts.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </label>
           <label>
-            Başlık satırı
+            {t("Başlık satırı", "Header row")}
             <input type="number" min={1} max={50} value={headerRow} onChange={(e) => { setHeaderRow(Number(e.target.value)); setPreview(null); }} />
           </label>
-          <button disabled={busy || !account}>Sütunları oku</button>
+          <button disabled={busy || !account}>{t("Sütunları oku", "Read columns")}</button>
         </div>
       </form>
       {preview && (
         <>
           <form onSubmit={importFile} className="card">
-            <div className="card-head"><h2>Sütunları eşleştirin</h2></div>
+            <div className="card-head"><h2>{t("Sütunları eşleştirin", "Match the columns")}</h2></div>
             <div className="fields">
-              {choose("Tarih sütunu", "date")}
-              {option("Tarih biçimi", "date_format", [["dmy", "Gün.Ay.Yıl"], ["ymd", "Yıl-Ay-Gün"]])}
-              {choose("Açıklama sütunu", "description")}
-              {option("Tutar düzeni", "style", [["single", "Tek tutar sütunu"], ["pair", "Borç ve alacak sütunları"]])}
-              {mapping.style === "single" ? choose("Tutar sütunu", "amount") : <>{choose("Borç sütunu", "debit")}{choose("Alacak sütunu", "credit")}</>}
-              {option("Ondalık ayracı", "decimal", [[",", "Virgül (1.234,56)"], [".", "Nokta (1,234.56)"]])}
-              {choose("Karşı taraf sütunu", "counterparty", false)}
-              <button disabled={busy || !account}>İçe aktar</button>
+              {choose(t("Tarih sütunu", "Date column"), "date")}
+              {option(t("Tarih biçimi", "Date format"), "date_format", [["dmy", t("Gün.Ay.Yıl", "Day.Month.Year")], ["ymd", t("Yıl-Ay-Gün", "Year-Month-Day")]])}
+              {choose(t("Açıklama sütunu", "Description column"), "description")}
+              {option(t("Tutar düzeni", "Amount layout"), "style", [["single", t("Tek tutar sütunu", "One amount column")], ["pair", t("Borç ve alacak sütunları", "Debit and credit columns")]])}
+              {mapping.style === "single" ? choose(t("Tutar sütunu", "Amount column"), "amount") : <>{choose(t("Borç sütunu", "Debit column"), "debit")}{choose(t("Alacak sütunu", "Credit column"), "credit")}</>}
+              {option(t("Ondalık ayracı", "Decimal separator"), "decimal", [[",", t("Virgül (1.234,56)", "Comma (1.234,56)")], [".", t("Nokta (1,234.56)", "Point (1,234.56)")]])}
+              {choose(t("Karşı taraf sütunu", "Counterparty column"), "counterparty", false)}
+              <button disabled={busy || !account}>{t("İçe aktar", "Import")}</button>
             </div>
           </form>
           <section className="card flush scroll">
@@ -157,13 +161,13 @@ export default function Upload() {
       )}
       {result && (
         <section className="card">
-          <div className="card-head"><h2>İçe aktarıldı</h2><Link className="button" to="/">Panoya git</Link></div>
+          <div className="card-head"><h2>{t("İçe aktarıldı", "Imported")}</h2><Link className="button" to="/">{t("Panoya git", "Go to the dashboard")}</Link></div>
           <div className="results">
-            <div><b>{result.imported}</b><small>yeni işlem</small></div>
-            <div><b>{result.skipped}</b><small>daha önce yüklenmiş</small></div>
-            <div><b>{result.failed}</b><small>okunamayan satır</small></div>
+            <div><b>{result.imported}</b><small>{t("yeni işlem", "new transactions")}</small></div>
+            <div><b>{result.skipped}</b><small>{t("daha önce yüklenmiş", "already uploaded")}</small></div>
+            <div><b>{result.failed}</b><small>{t("okunamayan satır", "unreadable rows")}</small></div>
           </div>
-          {result.errors.length > 0 && <ul>{result.errors.map((e) => <li key={e.line}>Satır {e.line}: {e.reason}</li>)}</ul>}
+          {result.errors.length > 0 && <ul>{result.errors.map((e) => <li key={e.line}>{t("Satır", "Row")} {e.line}: {serverText(e.reason)}</li>)}</ul>}
         </section>
       )}
     </>
