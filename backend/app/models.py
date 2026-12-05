@@ -124,3 +124,18 @@ class AuditEntry(Base):
     row_count: Mapped[int | None]
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class Anomaly(Base):
+    __tablename__ = "anomalies"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    transaction_id: Mapped[uuid.UUID]
+    related_transaction_id: Mapped[uuid.UUID | None]
+    kind: Mapped[str] = mapped_column(String(10))
+    baseline: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    score: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    dismissed: Mapped[bool] = mapped_column(default=False)
+    explanation: Mapped[str | None] = mapped_column(Text)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

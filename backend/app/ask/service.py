@@ -3,7 +3,6 @@
 No database transaction is held open while the model is being called.
 """
 
-import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
@@ -16,13 +15,12 @@ from app.ask.guard import Rejected, check
 from app.ask.llm import Analyst
 from app.ask.runner import QueryFailed, QueryResult, run_query
 from app.categorize.llm import LLMError
-from app.categorize.masking import mask, pseudonyms
+from app.categorize.masking import mask, pseudonyms, unmask
 from app.deps import open_org
 from app.models import Category
 
 EXPLAINED_ROWS = 50
 _NOT_TEXT = (type(None), bool, int, float, Decimal, date, time, timedelta)  # datetime is a date
-_PSEUDONYM = re.compile(r"CP_[0-9]+")
 
 
 @dataclass
@@ -101,4 +99,4 @@ def _explain(
         text = analyst.explain(question, [mask(column, names) for column in result.columns], masked)
     except LLMError:
         return None
-    return _PSEUDONYM.sub(lambda m: real.get(m[0], m[0]), text)
+    return unmask(text, real)

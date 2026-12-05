@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.categorize.defaults import ensure_categories
 from app.categorize.rules import apply_rules, normalize
 from app.ingest.parse import ParsedRow, RowError, clean_text
+from app.insights.scan import scan
 from app.models import Counterparty, Transaction, Upload
 
 
@@ -66,4 +67,5 @@ def import_rows(
     session.flush()
     ensure_categories(session, org_id)
     apply_rules(session, org_id)
+    scan(session, org_id)
     return upload

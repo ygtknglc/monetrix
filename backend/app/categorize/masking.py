@@ -43,6 +43,11 @@ def mask(text: str, counterparties: dict[str, str]) -> str:
     return text
 
 
+def unmask(text: str, names: dict[str, str]) -> str:
+    """Put real names back into a model reply; `names` maps a pseudonym to its name."""
+    return re.sub(r"CP_[0-9]+", lambda m: names.get(m[0], m[0]), text)
+
+
 def _replace_names(text: str, counterparties: dict[str, str]) -> str:
     for name, pseudonym in sorted(counterparties.items(), key=lambda item: -len(item[0])):
         words = normalize(name).split()

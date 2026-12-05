@@ -91,7 +91,7 @@ def test_query_role_cannot_write_or_grant_itself(query_engine, seeded, statement
 
 
 @pytest.mark.parametrize("source", [
-    "users", "memberships", "organizations", "uploads", "category_rules", "audit_log",
+    "users", "memberships", "organizations", "uploads", "category_rules", "audit_log", "anomalies",
 ])
 def test_query_role_cannot_read_other_tables(query_engine, source):
     with query_engine.connect() as conn:
