@@ -1,4 +1,6 @@
-# Secure Financial Intelligence Platform
+# MONETRIX
+
+**Monetary intelligence, reimagined.** A secure financial intelligence platform.
 
 Cash-flow insights for small businesses, with a security layer between every question and the database.
 Upload a bank statement, see where the money goes, forecast the next 90 days, and ask questions in
@@ -27,6 +29,9 @@ More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/trans
 | Cash forecast | statistics, no model | works |
 | Anomaly detection | statistics, no model | works |
 
+In the interface a violet spark marks everything that uses a model, and the statistical pages say that
+no model decides what they show.
+
 The AI features are tested against fake model clients. **They have not yet been run against the real API**,
 so their answer quality is unmeasured.
 
@@ -42,12 +47,13 @@ Details and what is *not* protected: [threat model](docs/threat-model.md), [arch
 
 ## Features
 
-- Registration and login (Argon2 password hashes, 30-minute JWT), `owner` and `viewer` roles
+- Registration and login (Argon2 password hashes, 30-minute JWT, server-side sign-out), `owner` and `viewer` roles
+- Member management: an owner adds registered users by e-mail and removes them
 - Bank accounts with IBAN encrypted in the application layer and masked in responses
 - CSV/XLSX statement upload with column mapping, Turkish number and date formats, duplicate detection
 - Dashboard: balance over time, monthly income and expense, spending by category
 - Questions, 30/60/90-day forecast, unusual and double payments, audit page
-- Rate limits on questions and failed logins
+- Rate limits on model requests and failed logins
 
 ## Setup
 
@@ -129,7 +135,7 @@ synthetic business roughly breaks even. It has not been tested on real bank data
 
 ## Anomaly detection
 
-Runs after every upload; an owner can also rescan. Only expenses are checked, transfers are skipped.
+Runs after every upload and category change; an owner can also rescan. Only expenses are checked, transfers are skipped.
 
 - **Unusually large:** within a category (or a payee, if uncategorized) with at least 8 payments, the
   modified z-score (median and median absolute deviation) is above 3.5 **and** the amount is more than
@@ -140,7 +146,7 @@ These are hints, not proof: a legitimate second delivery looks like a double pay
 dismisses a finding and the dismissal survives later scans.
 
 An owner can ask for an explanation of one finding (needs an API key, billed). The answer is stored and
-reused. See the [threat model](docs/threat-model.md) for what is sent.
+reused until the numbers behind the finding change. See the [threat model](docs/threat-model.md) for what is sent.
 
 ## Tenant isolation
 
@@ -187,8 +193,10 @@ cd frontend && npm ci && npm test && npm run build
 - The `users` table is global and not covered by RLS.
 - Uploaded files are not stored; only parsed transactions are.
 - Single currency (TRY). Opening balance means the balance before the oldest transaction.
-- Member management has no UI yet.
-- No token revocation yet. Removed members lose access immediately.
+- Signing out revokes all of a user's tokens, so it signs them out on every device.
+- Changing a member's role means removing and adding them again. A newly added member sees the
+  organization after signing in again.
+- Registration is not rate limited.
 - More limits of the question feature are listed in the [threat model](docs/threat-model.md).
 - Registration (409) and adding a member (404) reveal whether an email is registered.
 - Local development setup only: no TLS.

@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.categorize.rules import apply_rules, normalize
 from app.deps import Org, Owner
+from app.insights.scan import scan
 from app.models import Category, CategoryRule, Counterparty, Transaction
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -94,5 +95,6 @@ def set_category(transaction_id: uuid.UUID, body: CategoryPatch, context: Owner)
             .on_conflict_do_update(index_elements=["org_id", "pattern"], set_={"category_id": category})
         )
         apply_rules(session, context.org_id)
+    scan(session, context.org_id)  # categories decide what a payment is compared with
     name = session.scalar(select(Counterparty.name).where(Counterparty.id == transaction.counterparty_id))
     return _out(transaction, name)

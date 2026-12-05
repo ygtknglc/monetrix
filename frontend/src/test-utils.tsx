@@ -16,7 +16,8 @@ export function fakeApi(routes: Record<string, Reply | unknown>) {
     if (!match) return new Response("{}", { status: 404 });
     const route = routes[match] as Reply;
     const wrapped = route && typeof route === "object" && "status" in route;
-    return new Response(JSON.stringify(wrapped ? route.body : route), { status: wrapped ? route.status : 200 });
+    const status = wrapped ? route.status ?? 200 : 200;
+    return new Response(status === 204 ? null : JSON.stringify(wrapped ? route.body : route), { status });
   });
   return calls;
 }

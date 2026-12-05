@@ -12,7 +12,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Finance Intelligence Platform", lifespan=lifespan)
+app = FastAPI(title="MONETRIX", description="Monetary intelligence, reimagined.", lifespan=lifespan)
 for module in (auth, accounts, members, uploads, categories, transactions, dashboard, audit, ask, forecast, anomalies):
     app.include_router(module.router)
 

@@ -1,12 +1,14 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import ratelimit
 from app.db import session_scope, set_context
+from app.deps import current_user
 from app.models import Membership, Organization, User
 from app.security import create_token, hash_password, verify_password
 
@@ -65,6 +67,13 @@ def login(body: LoginIn) -> dict:
             .order_by(Organization.name)
         ).all()
         return {
-            "token": create_token(user.id),
+            "token": create_token(user.id, user.token_version),
             "orgs": [{"id": str(r.id), "name": r.name, "role": r.role} for r in rows],
         }
+
+
+@router.post("/logout", status_code=204)
+def logout(user_id: Annotated[uuid.UUID, Depends(current_user)]) -> None:
+    """Revoke every token issued to this user so far, on all devices."""
+    with session_scope() as session:
+        session.execute(update(User).where(User.id == user_id).values(token_version=User.token_version + 1))

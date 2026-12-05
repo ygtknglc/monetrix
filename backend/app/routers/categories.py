@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app import ratelimit
 from app.categorize.defaults import ensure_categories
 from app.categorize.llm import Categorizer, LLMError, get_categorizer
 from app.categorize.service import categorize_pending
@@ -27,6 +28,9 @@ def categorize(
             raise HTTPException(403, "Owner role required")
     if categorizer is None:
         raise HTTPException(503, "Yapay zekâ anahtarı yapılandırılmamış")
+    if not ratelimit.questions.allow(f"{who.user_id}:{who.org_id}"):
+        window = int(ratelimit.questions.window_s)
+        raise HTTPException(429, "Çok fazla istek gönderdiniz. Bir dakika bekleyin.", headers={"Retry-After": str(window)})
     try:
         return categorize_pending(who.user_id, who.org_id, categorizer)
     except LLMError:

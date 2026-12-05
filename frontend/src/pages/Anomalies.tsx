@@ -4,7 +4,7 @@ import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, formatTRY } from "../format";
 import { useApi } from "../hooks";
-import { Empty, PageHead } from "../ui";
+import { Empty, Method, PageHead } from "../ui";
 
 type Anomaly = {
   id: string; kind: "outlier" | "duplicate"; baseline: string; score: string; dismissed: boolean;
@@ -62,7 +62,8 @@ export default function Anomalies() {
 
   return (
     <>
-      <PageHead title="Anomaliler" hint="Olağandışı yüksek giderler ve olası çift ödemeler.">
+      <PageHead title="Anomaliler" hint="Olağandışı yüksek giderler ve olası çift ödemeler."
+        method={<Method>Tespit istatistikle yapılır</Method>}>
         {owner && <button onClick={rescan} disabled={busy !== ""}>Yeniden tara</button>}
       </PageHead>
       {message && <p role="status">{message}</p>}
@@ -86,11 +87,16 @@ export default function Anomalies() {
                 <span className="money-out">{formatTRY(a.transaction.amount)}</span>
               </div>
               <p>{reason(a)}{a.dismissed && <span className="badge">sorun yok denildi</span>}</p>
-              {explanation && <p className="explanation">{explanation}</p>}
+              {explanation && (
+                <div className="ai-note">
+                  <Method ai>Yapay zekâ açıklaması</Method>
+                  <p className="explanation">{explanation}</p>
+                </div>
+              )}
               {owner && (
                 <div className="row">
                   {!explanation && (
-                    <button className="secondary" disabled={busy !== ""} onClick={() => explain(a)}><Sparkles size={16} aria-hidden />Açıkla</button>
+                    <button className="ai-button outline" title="Yapay zekâ ile açıkla" disabled={busy !== ""} onClick={() => explain(a)}><Sparkles size={16} aria-hidden />Açıkla</button>
                   )}
                   <button className="quiet" disabled={busy !== ""} onClick={() => dismiss(a)}>{a.dismissed ? "Geri aç" : "Sorun yok"}</button>
                 </div>

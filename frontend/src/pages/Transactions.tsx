@@ -1,5 +1,5 @@
 import { SearchX, Sparkles } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, formatTRY } from "../format";
@@ -55,6 +55,10 @@ export default function Transactions() {
 
   const name = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? "Kategorisiz";
   const total = list.data?.total ?? 0;
+  // Categorizing under "only uncategorized" can empty the page that is being shown.
+  useEffect(() => {
+    if (!list.loading && list.data && page > 0 && page * PAGE >= total) setPage(Math.max(0, Math.ceil(total / PAGE) - 1));
+  }, [list.loading, list.data, page, total]);
 
   return (
     <>
@@ -66,20 +70,20 @@ export default function Transactions() {
         </label>
       </PageHead>
       {owner && (
-        <div className="card ai">
+        <div className="card ai-card ai-surface">
           <span className="icon-tile"><Sparkles aria-hidden /></span>
           <p>
             Kategorisiz işlemlerin açıklamaları, IBAN, kimlik, telefon ve karşı taraf adları maskelenerek dış bir yapay zekâ
             servisine gönderilir. Tanınmayan kişi adları maskelenemez.
           </p>
-          <button onClick={categorize} disabled={busy}>Yapay zekâ ile kategorile</button>
+          <button className="ai-button" onClick={categorize} disabled={busy}>Yapay zekâ ile kategorile</button>
         </div>
       )}
       {message && <p role="status">{message}</p>}
       {list.error && <p role="alert">{list.error}</p>}
       {list.data && total === 0 && <Empty icon={<SearchX aria-hidden />}>Bu filtreye uyan işlem yok.</Empty>}
       {total > 0 && (
-        <div className="card flush scroll">
+        <div className={`card flush scroll${list.loading ? " stale" : ""}`} aria-busy={list.loading}>
           <table>
             <thead><tr><th>Tarih</th><th>Açıklama</th><th>Kategori</th><th className="num">Tutar</th></tr></thead>
             <tbody>
@@ -100,7 +104,10 @@ export default function Transactions() {
                           {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       ) : name(t.category_id)}
-                      {t.category_source && <span className="badge">{SOURCE[t.category_source]}</span>}
+                      {t.category_source && <span className={t.category_source === "llm" ? "badge ai" : "badge"}>
+                          {t.category_source === "llm" && <Sparkles size={11} aria-hidden />}
+                          {SOURCE[t.category_source]}
+                        </span>}
                     </td>
                     <td className={`num ${Number(t.amount) > 0 ? "money-in" : "money-out"}`}>
                       {Number(t.amount) > 0 && "+"}{formatTRY(t.amount)}

@@ -8,6 +8,7 @@ from app.categorize.defaults import ensure_categories, fits
 from app.categorize.llm import Categorizer, Item
 from app.categorize.masking import mask, pseudonyms
 from app.deps import open_org
+from app.insights.scan import scan
 from app.models import Transaction
 
 
@@ -34,6 +35,7 @@ def categorize_pending(
         ]
         answers = categorizer.categorize(items, list(categories))
         with open_org(user_id, org_id) as context:  # membership is checked again
+            saved = 0
             for index, name in answers.items():
                 # The model's answer is untrusted: accept only known rows, categories and directions.
                 if not isinstance(index, int) or not 0 <= index < len(chunk) or name not in categories:
@@ -41,11 +43,14 @@ def categorize_pending(
                 category_id, kind = categories[name]
                 if not fits(kind, chunk[index].amount):
                     continue
-                updated += context.session.execute(
+                saved += context.session.execute(
                     update(Transaction)
                     .where(Transaction.id == chunk[index].id, *uncategorized)
                     .values(category_id=category_id, category_source="llm")
                 ).rowcount
+            if saved:
+                scan(context.session, org_id)  # in the same transaction: a later batch may fail
+            updated += saved
 
     with open_org(user_id, org_id) as context:
         remaining = context.session.scalar(select(func.count()).select_from(Transaction).where(*uncategorized))

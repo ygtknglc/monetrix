@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope, set_context
-from app.models import Membership
-from app.security import InvalidToken, decode_token
+from app.models import Membership, User
+from app.security import InvalidToken, read_token
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -30,18 +30,29 @@ class Identity:
     org_id: uuid.UUID
 
 
-def identity(
+def current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-    x_org_id: Annotated[str | None, Header()] = None,
-) -> Identity:
-    """Authenticate the token and read the requested organization. Membership is not yet checked."""
+) -> uuid.UUID:
+    """Authenticate the token, and refuse one that was revoked by signing out."""
     unauthorized = HTTPException(401, "Not authenticated", headers={"WWW-Authenticate": "Bearer"})
     if credentials is None:
         raise unauthorized
     try:
-        user_id = decode_token(credentials.credentials)
+        user_id, version = read_token(credentials.credentials)
     except InvalidToken:
         raise unauthorized from None
+    with session_scope() as session:
+        current = session.scalar(select(User.token_version).where(User.id == user_id))
+    if current is None or version != current:
+        raise unauthorized
+    return user_id
+
+
+def identity(
+    user_id: Annotated[uuid.UUID, Depends(current_user)],
+    x_org_id: Annotated[str | None, Header()] = None,
+) -> Identity:
+    """Read the requested organization. Membership is not yet checked."""
     try:
         return Identity(user_id, uuid.UUID(x_org_id or ""))
     except ValueError:

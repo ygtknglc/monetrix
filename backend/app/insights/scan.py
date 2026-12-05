@@ -12,7 +12,10 @@ from app.models import Anomaly, Category, Counterparty, Transaction
 
 
 def scan(session: Session, org_id: uuid.UUID) -> int:
-    """Return the number of open findings. The user's dismissals and stored explanations are kept."""
+    """Return the number of open findings.
+
+    The user's dismissals are kept. A stored explanation is kept only while the facts behind it hold.
+    """
     session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"anomalies:{org_id}", 0))))
     rows = session.execute(
         select(Transaction.id, Transaction.booked_on, Transaction.amount, Transaction.description,
@@ -38,6 +41,8 @@ def scan(session: Session, org_id: uuid.UUID) -> int:
         if anomaly is None:
             anomaly = Anomaly(org_id=org_id, transaction_id=finding.transaction_id, kind=finding.kind, dismissed=False)
             session.add(anomaly)
+        elif (anomaly.baseline, anomaly.related_transaction_id) != (finding.baseline, finding.related_id):
+            anomaly.explanation = None  # it quotes numbers that are no longer true
         anomaly.baseline, anomaly.score = finding.baseline, finding.score
         anomaly.related_transaction_id = finding.related_id
         open_findings += not anomaly.dismissed

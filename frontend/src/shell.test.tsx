@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api, ApiError, loadSession } from "./api";
 import { formatTRY } from "./format";
 import Accounts from "./pages/Accounts";
@@ -29,9 +29,29 @@ describe("api", () => {
     expect(loadSession()).toBeNull();
   });
 
-  it("turns validation errors into readable text", async () => {
-    fakeApi({ "POST /x": { status: 422, body: { detail: [{ loc: ["body", "iban"], msg: "bad" }] } } });
-    await expect(api("/x", { method: "POST" })).rejects.toThrow("iban: bad");
+  it.each([
+    [{ loc: ["body", "iban"], type: "value_error", msg: "Value error, IBAN checksum is invalid" }, "IBAN: kontrol basamakları hatalı"],
+    [{ loc: ["body", "password"], type: "string_too_short", msg: "String should have at least 12 characters", ctx: { min_length: 12 } }, "Parola: en az 12 karakter olmalı"],
+    [{ loc: ["body", "email"], type: "value_error", msg: "value is not a valid email address: x" }, "E-posta: geçerli bir adres girin"],
+    [{ loc: ["body", "opening_balance"], type: "decimal_parsing", msg: "Input should be a valid decimal" }, "Açılış bakiyesi: geçersiz değer"],
+  ])("turns validation errors into Turkish", async (error, text) => {
+    fakeApi({ "POST /x": { status: 422, body: { detail: [error] } } });
+    await expect(api("/x", { method: "POST" })).rejects.toThrow(text);
+  });
+
+  it("explains an oversized upload rejected by the proxy", async () => {
+    fakeApi({ "POST /x": { status: 413, body: null } });
+    await expect(api("/x", { method: "POST" })).rejects.toThrow("Dosya en fazla 5 MB olabilir");
+  });
+
+  it("says in Turkish that the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", async () => { throw new TypeError("Failed to fetch"); });
+    await expect(api("/x")).rejects.toThrow("Sunucuya ulaşılamadı");
+  });
+
+  it("translates the server's English messages", async () => {
+    fakeApi({ "POST /x": { status: 401, body: { detail: "Invalid email or password" } } });
+    await expect(api("/x", { method: "POST" })).rejects.toThrow("E-posta ya da parola hatalı");
   });
 });
 

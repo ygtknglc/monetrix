@@ -1,4 +1,4 @@
-# Architecture
+# MONETRIX architecture
 
 ## Components
 

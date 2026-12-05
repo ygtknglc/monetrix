@@ -145,3 +145,9 @@ def test_claude_adapter():
 def test_claude_adapter_failures(sdk):
     with pytest.raises(LLMError):
         ClaudeCategorizer("m", client=sdk).categorize(ITEMS, ["Kira"])
+
+
+def test_categorize_is_rate_limited(client, owner, account, use):
+    use(Fake(lambda items: {}))
+    codes = [client.post("/categorize", headers=owner).status_code for _ in range(11)]
+    assert codes == [200] * 10 + [429]

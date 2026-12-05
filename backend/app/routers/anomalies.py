@@ -85,6 +85,7 @@ def explain(
             _query(who.org_id).where(Anomaly.id == anomaly_id)
         ).one()
         names = pseudonyms(context.session, who.org_id)
+        basis = (anomaly.baseline, anomaly.related_transaction_id)  # what the model is told
         facts = {
             "kind": anomaly.kind, "date": transaction.booked_on.isoformat(), "amount": str(transaction.amount),
             "usual_amount": str(anomaly.baseline), "category": category,
@@ -102,5 +103,9 @@ def explain(
         raise HTTPException(502, "The model could not answer") from None
     text = unmask(text, {pseudonym: name for name, pseudonym in names.items()}).replace("\x00", "")
     with open_org(who.user_id, who.org_id) as context:
-        _get(context, anomaly_id).explanation = text
+        anomaly = _get(context, anomaly_id)
+        related = anomaly.related_transaction_id
+        if (anomaly.baseline, related) != basis:
+            raise HTTPException(409, "Bulgu bu sırada değişti. Yeniden deneyin.")
+        anomaly.explanation = text
     return {"explanation": text}

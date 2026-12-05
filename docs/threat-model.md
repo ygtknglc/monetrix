@@ -28,7 +28,8 @@
 | Personal data sent to the provider | Question, result text and database error messages are masked; counterparties become pseudonyms | `test_ask.py`, `test_masking.py` |
 | Prompt injection through statement text | Model calls have no tools; its SQL passes the same checks; its explanation is shown as plain text | `test_ask.py`, `ask.test.tsx` |
 | Edited or removed history | Insert-only grant, trigger, per-organization HMAC chain; `GET /audit/verify` | `test_audit.py` |
-| Password guessing, cost abuse | 10 failed logins per e-mail per 5 minutes; 10 questions per user per minute | `test_ratelimit.py`, `test_ask.py` |
+| Password guessing, cost abuse | 10 failed logins per e-mail per 5 minutes; 10 model requests (questions, explanations, categorization runs) per user per organization per minute | `test_ratelimit.py`, `test_ask.py`, `test_llm.py` |
+| A copied token is used after sign-out | Each token carries the user's token version; signing out raises it | `test_auth.py` |
 
 ## Anomaly explanations
 
@@ -65,4 +66,6 @@ Tests: `test_audit_api.py`, `test_ask.py`, `audit.test.tsx`.
 - A correct-looking query can answer a different question. The SQL is shown so the user can check it.
 - The audit log stores questions as typed, including any personal data in them.
 - There is no CSV export yet; formula injection protection must come with it.
+- Registration has no rate limit and, like adding a member, reveals whether an e-mail is registered.
+- A stolen token that is never signed out stays valid until it expires (30 minutes).
 - Local development setup only: no TLS.

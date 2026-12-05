@@ -26,14 +26,19 @@ def verify_password(p: str, h: str) -> bool:
         return False
 
 
-def create_token(user_id: uuid.UUID) -> str:
-    claims = {"sub": str(user_id), "exp": datetime.now(UTC) + TOKEN_LIFETIME}
+def create_token(user_id: uuid.UUID, version: int = 0) -> str:
+    claims = {"sub": str(user_id), "ver": version, "exp": datetime.now(UTC) + TOKEN_LIFETIME}
     return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
-def decode_token(t: str) -> uuid.UUID:
+def read_token(t: str) -> tuple[uuid.UUID, object]:
+    """The user and token version a valid token claims. The version is checked against the database."""
     try:
         claims = jwt.decode(t, get_settings().jwt_secret, algorithms=["HS256"], options={"require": ["exp", "sub"]})
-        return uuid.UUID(claims["sub"])
+        return uuid.UUID(claims["sub"]), claims.get("ver")
     except (jwt.InvalidTokenError, ValueError) as error:
         raise InvalidToken from error
+
+
+def decode_token(t: str) -> uuid.UUID:
+    return read_token(t)[0]

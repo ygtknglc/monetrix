@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDate, formatTRY } from "../format";
 import { type Account, useApi } from "../hooks";
-import { Empty, PageHead } from "../ui";
+import { AXIS, BAD, GOLD, GRID, tooltip } from "../theme";
+import { Empty, Method, PageHead } from "../ui";
 
 type Point = { date: string; expected: string; low: string; high: string };
 type Result = {
@@ -14,9 +15,8 @@ type Result = {
 };
 
 const CADENCE = { weekly: "Haftalık", monthly: "Aylık" };
-const LINE = "#0f766e"; // one series: the band is the same hue, named in the text above the chart
 const compact = new Intl.NumberFormat("tr-TR", { notation: "compact" });
-const axis = { tickLine: false, axisLine: false, tick: { fill: "#5c6f6b", fontSize: 12 } };
+const axis = { tickLine: false, axisLine: false, tick: { fill: AXIS, fontSize: 12 } };
 
 function Warning({ negative }: { negative: Result["negative"] }) {
   if (negative.expected)
@@ -30,9 +30,9 @@ export default function Forecast() {
   const [account, setAccount] = useState("");
   const accounts = useApi<Account[]>("/accounts");
   const result = useApi<Result>(`/forecast${account && `?account_id=${account}`}`);
-  const data = result.data;
+  const data = result.loading ? undefined : result.data;
   const head = (
-    <PageHead title="Tahmin" hint={data?.as_of ? `Son işlem: ${formatDate(data.as_of)}, bakiye ${formatTRY(data.balance)}` : undefined}>
+    <PageHead title="Tahmin" method={<Method>İstatistik hesabı, yapay zekâ yok</Method>} hint={data?.as_of ? `Son işlem: ${formatDate(data.as_of)}, bakiye ${formatTRY(data.balance)}` : undefined}>
       <label>Hesap
         <select value={account} onChange={(e) => setAccount(e.target.value)}>
           <option value="">Tüm hesaplar</option>
@@ -68,14 +68,14 @@ export default function Forecast() {
         <div className="card-head"><h2>Beklenen bakiye</h2><small>Çizgi beklenen, gölge %80 aralık</small></div>
         <ResponsiveContainer width="100%" height={280}>
           <ComposedChart data={chart} margin={{ left: 0, right: 8 }}>
-            <CartesianGrid stroke="#e9eeec" vertical={false} />
+            <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} tickFormatter={formatDate} minTickGap={48} />
             <YAxis {...axis} width={58} tickFormatter={(v) => compact.format(v)} />
-            <Tooltip labelFormatter={(l) => formatDate(String(l))} contentStyle={{ borderRadius: 10, border: "1px solid #e3e9e7", fontSize: 13 }}
+            <Tooltip {...tooltip} labelFormatter={(l) => formatDate(String(l))}
               formatter={(v) => (Array.isArray(v) ? v.map((n) => formatTRY(Number(n))).join(" ile ") : formatTRY(Number(v)))} />
-            <ReferenceLine y={0} stroke="#b42318" strokeDasharray="4 4" ifOverflow="extendDomain" />
-            <Area isAnimationActive={false} dataKey="Aralık" stroke="none" fill={LINE} fillOpacity={0.16} />
-            <Line isAnimationActive={false} dataKey="Beklenen" stroke={LINE} strokeWidth={2} dot={false} />
+            <ReferenceLine y={0} stroke={BAD} strokeDasharray="4 4" ifOverflow="extendDomain" />
+            <Area isAnimationActive={false} dataKey="Aralık" stroke="none" fill={GOLD} fillOpacity={0.16} />
+            <Line isAnimationActive={false} dataKey="Beklenen" stroke={GOLD} strokeWidth={2} dot={false} />
           </ComposedChart>
         </ResponsiveContainer>
         <p className="muted note">

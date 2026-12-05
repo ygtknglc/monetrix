@@ -16,6 +16,20 @@ class MemberIn(BaseModel):
     role: Literal["owner", "viewer"]
 
 
+@router.get("")
+def list_members(context: Owner) -> list[dict]:
+    rows = context.session.execute(
+        select(Membership.user_id, User.email, Membership.role)
+        .join(User, User.id == Membership.user_id)
+        .where(Membership.org_id == context.org_id)
+        .order_by(Membership.role, func.lower(User.email))
+    )
+    return [
+        {"user_id": str(user_id), "email": email, "role": role, "you": user_id == context.user_id}
+        for user_id, email, role in rows
+    ]
+
+
 @router.post("", status_code=201)
 def add_member(body: MemberIn, context: Owner) -> dict:
     session = context.session

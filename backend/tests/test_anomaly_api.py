@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import ratelimit
 from app.ask.llm import ClaudeAnalyst, get_analyst
-from app.categorize.llm import LLMError
+from app.categorize.llm import LLMError, get_categorizer
 from app.db import set_context
 from app.main import app
 from app.models import Anomaly, Transaction
@@ -88,6 +88,60 @@ def test_finding_that_disappears_is_removed(client, owner, data):
     assert client.patch(f"/transactions/{transaction}", headers=owner, json={"category_id": category}).status_code == 200
     assert client.post("/anomalies/scan", headers=owner).json() == {"open": 1}
     assert [a["kind"] for a in listing(client, owner)] == ["duplicate"]
+
+
+def category_id(client, headers, name):
+    return next(c["id"] for c in client.get("/categories", headers=headers).json() if c["name"] == name)
+
+
+def test_category_change_rescans(client, owner, data):
+    transaction = of_kind(client, owner, "outlier")["transaction"]["id"]
+    body = {"category_id": category_id(client, owner, "Kira")}
+    assert client.patch(f"/transactions/{transaction}", headers=owner, json=body).status_code == 200
+    assert [a["kind"] for a in listing(client, owner)] == ["duplicate"]
+
+
+class Categorize:
+    """Moves only the unusual payment into a category of its own."""
+
+    def categorize(self, items, categories):
+        return {i.index: "Kira" for i in items if "[IBAN]" in i.description}
+
+
+def test_model_categorization_rescans(client, owner, data):
+    app.dependency_overrides[get_categorizer] = Categorize
+    try:
+        assert client.post("/categorize", headers=owner).json()["updated"] == 1
+    finally:
+        app.dependency_overrides.clear()
+    assert [a["kind"] for a in listing(client, owner)] == ["duplicate"]
+
+
+def test_explanation_is_dropped_when_the_usual_amount_changes(client, owner, data, use):
+    use(Fake())
+    found = of_kind(client, owner, "outlier")["id"]
+    client.post(f"/anomalies/{found}/explain", headers=owner)
+    client.patch(f"/anomalies/{found}", headers=owner, json={"dismissed": True})
+    rows = [(f"06.{m:02d}.2025", "Fatura", "-120,00", SUPPLIER) for m in range(1, 10)]
+    account = client.get("/accounts", headers=owner).json()[0]["id"]
+    assert upload(client, owner, account, statement(*rows)).status_code == 201
+    again = of_kind(client, owner, "outlier")
+    assert (again["id"], again["baseline"], again["explanation"], again["dismissed"]) == (found, "120.00", None, True)
+
+
+def test_explanation_of_numbers_that_changed_meanwhile_is_not_stored(client, owner, data, use):
+    account = client.get("/accounts", headers=owner).json()[0]["id"]
+
+    class Slow(Fake):
+        def explain_anomaly(self, facts):
+            rows = [(f"06.{m:02d}.2025", "Fatura", "-120,00", SUPPLIER) for m in range(1, 10)]
+            assert upload(client, owner, account, statement(*rows)).status_code == 201
+            return super().explain_anomaly(facts)
+
+    use(Slow())
+    found = of_kind(client, owner, "outlier")["id"]
+    assert client.post(f"/anomalies/{found}/explain", headers=owner).status_code == 409
+    assert of_kind(client, owner, "outlier")["explanation"] is None
 
 
 @pytest.mark.parametrize("column", ["transaction_id", "related_transaction_id"])

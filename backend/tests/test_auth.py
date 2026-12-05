@@ -72,3 +72,24 @@ def test_expired_and_tampered_token_rejected(kind):
     token = "garbage" if kind == "garbage" else jwt.encode(claims, key, algorithm="HS256")
     with pytest.raises(InvalidToken):
         decode_token(token)
+
+
+def bearer(response):
+    return {"Authorization": f"Bearer {response.json()['token']}"}
+
+
+def test_logout_revokes_every_token_of_that_user_only(client):
+    created = register(client)
+    org = {"X-Org-Id": created.json()["org_id"]}
+    first, second = bearer(created), bearer(login(client))
+    other = register(client, email="veli@x.com", org="Other")
+    assert client.post("/auth/logout", headers=first).status_code == 204
+    for token in (first, second):
+        assert client.get("/accounts", headers={**token, **org}).status_code == 401
+        assert client.post("/auth/logout", headers=token).status_code == 401
+    assert client.get("/accounts", headers={**bearer(other), "X-Org-Id": other.json()["org_id"]}).status_code == 200
+    assert client.get("/accounts", headers={**bearer(login(client)), **org}).status_code == 200
+
+
+def test_logout_needs_a_token(client):
+    assert client.post("/auth/logout").status_code == 401

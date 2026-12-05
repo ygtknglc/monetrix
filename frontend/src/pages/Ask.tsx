@@ -2,7 +2,7 @@ import { Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api, ApiError } from "../api";
 import { formatDate } from "../format";
-import { PageHead } from "../ui";
+import { Method, PageHead } from "../ui";
 
 type Answer = {
   status: "ok" | "rejected" | "error" | "unanswerable";
@@ -48,8 +48,8 @@ export default function Ask() {
 
   return (
     <>
-      <PageHead title="Sor" hint="Verilerinize Türkçe soru sorun." />
-      <form className="card ask" onSubmit={submit}>
+      <PageHead title="Sor" hint="Verilerinize Türkçe soru sorun." method={<Method ai>Yapay zekâ destekli</Method>} />
+      <form className="card ask ai-surface" onSubmit={submit}>
         <label>Sorunuz
           <textarea rows={3} required minLength={3} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
         </label>
@@ -57,19 +57,24 @@ export default function Ask() {
           {EXAMPLES.map((example) => (
             <button type="button" key={example} className="secondary chip" onClick={() => setQuestion(example)}>{example}</button>
           ))}
-          <button className="send" disabled={busy}><Sparkles size={16} aria-hidden />Sor</button>
+          <button className="send ai-button" disabled={busy}><Sparkles size={16} aria-hidden />Sor</button>
         </div>
         <p className="muted note">
           Soru ve sonuçlar; IBAN, kimlik, telefon ve karşı taraf adları maskelenerek dış bir yapay zekâ servisine gönderilir.
           Tanınmayan kişi adları maskelenemez.
         </p>
       </form>
-      {busy && <p role="status">Cevap hazırlanıyor…</p>}
+      {busy && <p role="status" className="ai-status">Yapay zekâ cevabı hazırlıyor…</p>}
       {error && <p role="alert">{error}</p>}
       {answer && (
         <div className="stack">
           {answer.reason && <p role="alert">{answer.status === "rejected" && "Sorgu güvenlik denetiminden geçemedi. "}{answer.reason}</p>}
-          {answer.explanation && <div className="card explanation">{answer.explanation}</div>}
+          {answer.explanation && (
+            <div className="card ai-surface">
+              <Method ai>Yapay zekâ yorumu</Method>
+              <p className="explanation">{answer.explanation}</p>
+            </div>
+          )}
           {answer.status === "ok" && answer.rows.length === 0 && <div className="card">Sonuç yok.</div>}
           {answer.rows.length > 0 && (
             <div className="card flush scroll">
@@ -87,6 +92,7 @@ export default function Ask() {
           {answer.sql && (
             <details className="card sql" open={answer.status !== "ok"}>
               <summary>{answer.status === "rejected" ? "Engellenen SQL" : "Çalışan SQL"}</summary>
+              <p className="muted note">Bu SQL'i yapay zekâ yazdı; çalıştırılmadan önce güvenlik denetiminden geçmesi gerekir.</p>
               <pre>{answer.sql}</pre>
             </details>
           )}

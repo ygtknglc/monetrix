@@ -42,7 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const org = session?.orgs.find((o) => o.id === id);
       if (session && org) saveSession({ ...session, org });
     },
-    logout: () => saveSession(null),
+    logout() {
+      // Revokes the token on the server; signing out here must work even if that fails.
+      api("/auth/logout", { method: "POST" }).catch(() => {});
+      saveSession(null);
+    },
   };
   return <Context.Provider value={auth}>{children}</Context.Provider>;
 }

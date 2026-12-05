@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDate, formatMonth, formatTRY } from "../format";
 import { type Account, useApi } from "../hooks";
+import { AXIS, EXPENSE, GOLD, GRID, INCOME, INK, tooltip } from "../theme";
 import { Empty, PageHead } from "../ui";
 
 type Balance = { date: string; balance: string };
@@ -11,14 +12,10 @@ type Monthly = { month: string; income: string; expense: string };
 type ByCategory = { category: string; total: string };
 type Recent = { items: { id: string; booked_on: string; amount: string; description: string; counterparty: string | null }[] };
 
-// Validated pair (dataviz palette check, light surface).
-const INCOME = "#2a78d6";
-const EXPENSE = "#eb6834";
 const compact = new Intl.NumberFormat("tr-TR", { notation: "compact" });
 const axis = { tickLine: false, axisLine: false };
 const tick = (fill: string) => ({ fill, fontSize: 12 });
 const money = (value: unknown) => formatTRY(Number(value));
-const tooltip = { contentStyle: { borderRadius: 10, border: "1px solid #e3e9e7", fontSize: 13, color: "#0f1f1d" } };
 
 /** Change against the previous month; `rising` says whether an increase is good news. */
 function trend(now: number, before: number | undefined, rising: "good" | "bad") {
@@ -56,6 +53,7 @@ export default function Dashboard() {
   const categories = useApi<ByCategory[]>(`/dashboard/categories${query}`);
   const recent = useApi<Recent>(`/transactions?limit=6${filter}`);
   const error = balance.error || monthly.error || categories.error;
+  const loading = balance.loading || monthly.loading || categories.loading;
 
   if (error) return <p role="alert">{error}</p>;
   if (!balance.data || !monthly.data || !categories.data) return <p className="muted">Yükleniyor…</p>;
@@ -93,6 +91,7 @@ export default function Dashboard() {
         </label>
       </PageHead>
 
+      <div className={loading ? "stale" : undefined} aria-busy={loading}>
       {current && (
         <div className="overview">
           <Stat label="Gelir" value={current.Gelir} icon={<ArrowDownLeft aria-hidden />} note={trend(current.Gelir, previous?.Gelir, "good")} />
@@ -109,15 +108,15 @@ export default function Dashboard() {
           <AreaChart data={line} margin={{ left: 0, right: 8 }}>
             <defs>
               <linearGradient id="balance" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
+                <stop offset="0%" stopColor={GOLD} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={GOLD} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="rgb(255 255 255 / .1)" vertical={false} />
-            <XAxis dataKey="date" {...axis} tick={tick("#a7d4cb")} tickFormatter={formatDate} minTickGap={48} />
-            <YAxis {...axis} tick={tick("#a7d4cb")} width={58} tickFormatter={(v) => compact.format(v)} />
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis dataKey="date" {...axis} tick={tick(AXIS)} tickFormatter={formatDate} minTickGap={48} />
+            <YAxis {...axis} tick={tick(AXIS)} width={58} tickFormatter={(v) => compact.format(v)} />
             <Tooltip {...tooltip} formatter={money} labelFormatter={(l) => formatDate(String(l))} />
-            <Area isAnimationActive={false} type="monotone" dataKey="balance" name="Bakiye" stroke="#34d399" strokeWidth={2} fill="url(#balance)" dot={line.length < 2} />
+            <Area isAnimationActive={false} type="monotone" dataKey="balance" name="Bakiye" stroke={GOLD} strokeWidth={2} fill="url(#balance)" dot={line.length < 2} />
           </AreaChart>
         </ResponsiveContainer>
       </section>
@@ -126,11 +125,11 @@ export default function Dashboard() {
         <div className="card-head"><h2>Aylık gelir ve gider</h2></div>
         <ResponsiveContainer width="100%" height={270}>
           <BarChart data={bars} barGap={3}>
-            <CartesianGrid stroke="#e9eeec" vertical={false} />
-            <XAxis dataKey="month" {...axis} tick={tick("#5c6f6b")} tickFormatter={formatMonth} />
-            <YAxis {...axis} tick={tick("#5c6f6b")} width={58} tickFormatter={(v) => compact.format(v)} />
-            <Tooltip {...tooltip} cursor={{ fill: "#f4f6f5" }} formatter={money} labelFormatter={(l) => formatMonth(String(l))} />
-            <Legend iconType="circle" iconSize={9} formatter={(v) => <span style={{ color: "#0f1f1d", fontSize: 13 }}>{v}</span>} />
+            <CartesianGrid stroke={GRID} vertical={false} />
+            <XAxis dataKey="month" {...axis} tick={tick(AXIS)} tickFormatter={formatMonth} />
+            <YAxis {...axis} tick={tick(AXIS)} width={58} tickFormatter={(v) => compact.format(v)} />
+            <Tooltip {...tooltip} cursor={{ fill: "rgb(255 255 255 / .04)" }} formatter={money} labelFormatter={(l) => formatMonth(String(l))} />
+            <Legend iconType="circle" iconSize={9} formatter={(v) => <span style={{ color: INK, fontSize: 13 }}>{v}</span>} />
             <Bar isAnimationActive={false} dataKey="Gelir" fill={INCOME} radius={[4, 4, 0, 0]} maxBarSize={22} />
             <Bar isAnimationActive={false} dataKey="Gider" fill={EXPENSE} radius={[4, 4, 0, 0]} maxBarSize={22} />
           </BarChart>
@@ -184,6 +183,7 @@ export default function Dashboard() {
             })}
           </ul>
         </section>
+      </div>
       </div>
     </>
   );
