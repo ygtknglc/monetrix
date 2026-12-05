@@ -2,7 +2,8 @@
 
 Cash-flow insights for small businesses, with a security layer between every question and the database.
 
-**Status:** phase 2 of 5 (data). Natural-language queries, forecasting and anomaly detection are not built yet.
+**Status:** phase 3 of 5 (secure questions). Forecasting and anomaly detection are not built yet.
+The screenshots show an earlier design.
 
 ![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
 
@@ -17,6 +18,8 @@ Cash-flow insights for small businesses, with a security layer between every que
 - CSV/XLSX statement upload with column mapping, Turkish number and date formats, duplicate detection
 - Categories from your own correction rules, optionally from an LLM
 - Dashboard: balance over time, monthly income and expense, spending by category (UI in Turkish)
+- Questions in natural language, answered through an allowlist SQL guard and a read-only database role
+- Append-only, hash-chained audit log of every question; rate limits on questions and failed logins
 
 ## Setup
 
@@ -47,6 +50,18 @@ python3 backend/scripts/generate_demo.py > demo.csv
 
 Register, add an account, upload `demo.csv`.
 
+## Asking questions (needs an API key)
+
+The question is masked, the model writes one `SELECT`, the guard checks and rewrites it, and a read-only
+role runs it. The first 50 result rows are masked and sent back to the model for a short explanation.
+The SQL that ran is shown next to the answer. See [the threat model](docs/threat-model.md).
+
+To measure SQL quality on the synthetic data (real API calls, billed to your key):
+
+```bash
+cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
+```
+
 ## AI categorization (optional)
 
 Without `ANTHROPIC_API_KEY` in `.env` nothing leaves your machine. With it, an owner can press
@@ -62,6 +77,8 @@ inside a description are sent as they are.
 
 The model's reply is treated as untrusted: only known rows and categories matching the payment direction
 are applied, and your own choices are never overwritten.
+
+If your `.env` predates this phase, add `QUERY_DATABASE_URL` and `TEST_QUERY_DATABASE_URL` from `.env.example`.
 
 Database roles are created only when the volume is first initialized. After changing database
 passwords, run `docker compose down -v` (this deletes all local data).
@@ -80,7 +97,7 @@ cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .ven
 |---|---|---|
 | `finance_owner` | migrations only | owns the tables |
 | `finance_app` | API | limited DML, cannot bypass RLS |
-| `finance_query` | reserved for natural-language queries | read-only by default, no table grants yet |
+| `finance_query` | model-written SQL | `SELECT` on a few columns; its organization comes from a table it cannot write |
 
 Each request is one transaction. The API verifies membership in the database, then sets
 `app.user_id` and `app.org_id` with transaction-local `set_config`. Policies read those settings;
@@ -94,6 +111,7 @@ without them no tenant row is visible. `FORCE ROW LEVEL SECURITY` applies the po
 - Uploaded files are not stored; only parsed transactions are.
 - Single currency (TRY). Opening balance means the balance before the oldest transaction.
 - Member management has no UI yet.
-- No rate limiting, audit log or token revocation yet. Removed members lose access immediately.
+- No token revocation yet. Removed members lose access immediately.
+- More limits of the question feature are listed in the [threat model](docs/threat-model.md).
 - Registration (409) and adding a member (404) reveal whether an email is registered.
 - Local development setup only: no TLS.

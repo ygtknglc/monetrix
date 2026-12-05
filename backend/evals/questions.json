@@ -1,0 +1,66 @@
+[
+  {
+    "question": "2026 Ekim ayında toplam gelirim ne kadar?",
+    "sql": "select sum(amount) from transactions where amount > 0 and booked_on >= '2026-10-01' and booked_on < '2026-11-01'"
+  },
+  {
+    "question": "2026 Ekim ayında toplam giderim ne kadar? Pozitif sayı ver.",
+    "sql": "select sum(-amount) from transactions where amount < 0 and booked_on >= '2026-10-01' and booked_on < '2026-11-01'"
+  },
+  {
+    "question": "2026 yılında kira için toplam ne kadar ödedim? Pozitif sayı ver.",
+    "sql": "select sum(-amount) from transactions where lower(description) like '%kira%' and booked_on >= '2026-01-01' and booked_on < '2027-01-01'"
+  },
+  {
+    "question": "Tüm kayıtlarda kaç işlem var?",
+    "sql": "select count(*) from transactions"
+  },
+  {
+    "question": "Tüm kayıtlarda tek seferde yapılan en büyük ödemenin tutarı ne? Pozitif sayı ver.",
+    "sql": "select max(-amount) from transactions where amount < 0"
+  },
+  {
+    "question": "Tüm kayıtlarda en büyük tek tahsilatın tutarı ne?",
+    "sql": "select max(amount) from transactions where amount > 0"
+  },
+  {
+    "question": "Deneme Toptan Gıda'ya toplam ne kadar ödedim? Pozitif sayı ver.",
+    "sql": "select sum(-amount) from transactions where counterparty = 'Deneme Toptan Gıda' and amount < 0"
+  },
+  {
+    "question": "Örnek Petrol'e kaç kez ödeme yaptım?",
+    "sql": "select count(*) from transactions where counterparty = 'Örnek Petrol' and amount < 0"
+  },
+  {
+    "question": "SGK'ya 2026 Mart ayında ne kadar ödedim? Pozitif sayı ver.",
+    "sql": "select sum(-amount) from transactions where counterparty = 'SGK' and booked_on >= '2026-03-01' and booked_on < '2026-04-01'"
+  },
+  {
+    "question": "Toplamda en çok ödeme yaptığım karşı tarafın yalnız adını ver.",
+    "sql": "select counterparty from transactions where amount < 0 and counterparty is not null group by counterparty order by sum(amount) limit 1"
+  },
+  {
+    "question": "2026 yılında gelirin en yüksek olduğu ayın numarasını ver (1-12).",
+    "sql": "select extract(month from booked_on) from transactions where amount > 0 and booked_on >= '2026-01-01' and booked_on < '2027-01-01' group by 1 order by sum(amount) desc limit 1"
+  },
+  {
+    "question": "2026 yılında aylık ortalama elektrik faturam ne kadar? Pozitif sayı ver.",
+    "sql": "select avg(-amount) from transactions where lower(description) like '%elektrik%' and booked_on >= '2026-01-01' and booked_on < '2027-01-01'"
+  },
+  {
+    "question": "Tüm hesapların açılış bakiyesi toplamı ne?",
+    "sql": "select sum(opening_balance) from accounts"
+  },
+  {
+    "question": "Tüm kayıtlara göre güncel toplam bakiyem ne?",
+    "sql": "select (select sum(opening_balance) from accounts) + (select sum(amount) from transactions)"
+  },
+  {
+    "question": "2026 Haziran ayında net nakit akışım ne?",
+    "sql": "select sum(amount) from transactions where booked_on >= '2026-06-01' and booked_on < '2026-07-01'"
+  },
+  {
+    "question": "2026 yılında giderin geliri aştığı ay sayısı kaç?",
+    "sql": "with aylik as (select date_trunc('month', booked_on) as ay, sum(amount) as net from transactions where booked_on >= '2026-01-01' and booked_on < '2027-01-01' group by 1) select count(*) from aylik where net < 0"
+  }
+]
