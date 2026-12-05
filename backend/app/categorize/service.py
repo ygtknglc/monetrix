@@ -6,9 +6,9 @@ from sqlalchemy import func, select, update
 
 from app.categorize.defaults import ensure_categories, fits
 from app.categorize.llm import Categorizer, Item
-from app.categorize.masking import mask
+from app.categorize.masking import mask, pseudonyms
 from app.deps import open_org
-from app.models import Counterparty, Transaction
+from app.models import Transaction
 
 
 def categorize_pending(
@@ -23,16 +23,13 @@ def categorize_pending(
             .order_by(Transaction.booked_on.desc(), Transaction.id)
             .limit(batch * max_batches)
         ).all()
-        names = context.session.scalars(
-            select(Counterparty.name).where(Counterparty.org_id == org_id).order_by(Counterparty.normalized)
-        )
-        pseudonyms = {name: f"CP_{n}" for n, name in enumerate(names, start=1)}
+        names = pseudonyms(context.session, org_id)
 
     updated = 0
     for start in range(0, len(pending), batch):
         chunk = pending[start : start + batch]
         items = [
-            Item(index, mask(row.description, pseudonyms), "in" if row.amount > 0 else "out")
+            Item(index, mask(row.description, names), "in" if row.amount > 0 else "out")
             for index, row in enumerate(chunk)
         ]
         answers = categorizer.categorize(items, list(categories))

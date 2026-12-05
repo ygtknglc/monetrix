@@ -5,8 +5,13 @@ counterparties; unknown personal names in a description are not detected.
 """
 
 import re
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.categorize.rules import fold, normalize
+from app.models import Counterparty
 
 _PATTERNS = [
     ("[EMAIL]", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
@@ -20,6 +25,14 @@ _PATTERNS = [
     ("[TCKN]", re.compile(r"(?<![0-9])[1-9][0-9]{10}(?![0-9])")),
     ("[NUMBER]", re.compile(r"[0-9]{7,}")),
 ]
+
+
+def pseudonyms(session: Session, org_id: uuid.UUID) -> dict[str, str]:
+    """Counterparty name to the pseudonym that stands for it in model requests."""
+    names = session.scalars(
+        select(Counterparty.name).where(Counterparty.org_id == org_id).order_by(Counterparty.normalized)
+    )
+    return {name: f"CP_{n}" for n, name in enumerate(names, start=1)}
 
 
 def mask(text: str, counterparties: dict[str, str]) -> str:
