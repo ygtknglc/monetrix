@@ -1,9 +1,10 @@
-import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, TriangleAlert, TrendingUp, Upload as UploadIcon, Wallet } from "lucide-react";
+import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, ScrollText, TriangleAlert, TrendingUp, Upload as UploadIcon, Wallet } from "lucide-react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import Accounts from "./pages/Accounts";
 import Anomalies from "./pages/Anomalies";
 import Ask from "./pages/Ask";
+import Audit from "./pages/Audit";
 import Dashboard from "./pages/Dashboard";
 import Forecast from "./pages/Forecast";
 import Login from "./pages/Login";
@@ -19,17 +20,19 @@ const LINKS = [
   { to: "/islemler", label: "İşlemler", Icon: ArrowLeftRight },
   { to: "/yukle", label: "Yükle", Icon: UploadIcon },
   { to: "/hesaplar", label: "Hesaplar", Icon: Wallet },
+  { to: "/denetim", label: "Denetim", Icon: ScrollText, ownerOnly: true },
 ];
 
 export default function App() {
   const { session, logout, switchOrg } = useAuth();
   if (!session) return <Login />;
+  const owner = session.org.role === "owner";
   return (
     <div className="shell">
       <aside>
         <Logo />
         <nav>
-          {LINKS.map(({ to, label, Icon }) => (
+          {LINKS.filter((link) => owner || !link.ownerOnly).map(({ to, label, Icon }) => (
             <NavLink key={to} to={to} end={to === "/"}>
               <Icon size={18} aria-hidden />
               {label}
@@ -63,6 +66,7 @@ export default function App() {
           <Route path="/islemler" element={<Transactions />} />
           <Route path="/yukle" element={<Upload />} />
           <Route path="/hesaplar" element={<Accounts />} />
+          {owner && <Route path="/denetim" element={<Audit />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

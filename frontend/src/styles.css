@@ -149,6 +149,14 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .finding.dismissed { opacity: .65; }
 .note + .stack { margin-top: .9rem; }
 
+/* audit */
+.entry { display: flex; flex-direction: column; gap: .4rem; }
+.entry p { margin: 0; overflow-wrap: anywhere; }
+.entry .question { font-weight: 700; white-space: pre-wrap; }
+.entry details { margin: 0; }
+.badge.rejected, .badge.error { background: var(--bad-soft); color: var(--bad); }
+.badge.unanswerable { background: var(--bg); color: var(--muted); }
+
 /* login */
 .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
 .auth-story { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; background: radial-gradient(120% 90% at 0% 100%, #115e54, #08201e 65%); color: #fff; }
