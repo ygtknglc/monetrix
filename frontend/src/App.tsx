@@ -1,9 +1,11 @@
-import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, Upload as UploadIcon, Wallet } from "lucide-react";
+import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, TriangleAlert, TrendingUp, Upload as UploadIcon, Wallet } from "lucide-react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import Accounts from "./pages/Accounts";
+import Anomalies from "./pages/Anomalies";
 import Ask from "./pages/Ask";
 import Dashboard from "./pages/Dashboard";
+import Forecast from "./pages/Forecast";
 import Login from "./pages/Login";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
@@ -12,6 +14,8 @@ import { Logo } from "./ui";
 const LINKS = [
   { to: "/", label: "Pano", Icon: LayoutDashboard },
   { to: "/sor", label: "Sor", Icon: MessageCircleQuestion },
+  { to: "/tahmin", label: "Tahmin", Icon: TrendingUp },
+  { to: "/anomaliler", label: "Anomaliler", Icon: TriangleAlert },
   { to: "/islemler", label: "İşlemler", Icon: ArrowLeftRight },
   { to: "/yukle", label: "Yükle", Icon: UploadIcon },
   { to: "/hesaplar", label: "Hesaplar", Icon: Wallet },
@@ -54,6 +58,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/sor" element={<Ask />} />
+          <Route path="/tahmin" element={<Forecast />} />
+          <Route path="/anomaliler" element={<Anomalies />} />
           <Route path="/islemler" element={<Transactions />} />
           <Route path="/yukle" element={<Upload />} />
           <Route path="/hesaplar" element={<Accounts />} />

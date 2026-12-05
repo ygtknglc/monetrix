@@ -137,6 +137,17 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .sql summary { cursor: pointer; font-weight: 600; font-size: .85rem; }
 .sql pre { margin: .75rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 
+/* forecast and anomalies */
+.overview + .card { margin-top: 1.25rem; }
+.card + .card.flush { margin-top: 1.25rem; }
+.finding { display: flex; flex-direction: column; gap: .6rem; }
+.finding p { margin: 0; }
+.finding-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.finding-head > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.finding-head > span { white-space: nowrap; font-weight: 700; }
+.finding .explanation { padding: .75rem .9rem; border-radius: 10px; background: var(--bg); }
+.finding.dismissed { opacity: .65; }
+
 /* login */
 .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
 .auth-story { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; background: radial-gradient(120% 90% at 0% 100%, #115e54, #08201e 65%); color: #fff; }
