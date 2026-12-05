@@ -102,3 +102,11 @@ def other(client):
     from helpers import register
 
     return register(client, "other@x.com", "Other")
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    from app import ratelimit
+
+    ratelimit.questions.reset()
+    ratelimit.failed_logins.reset()

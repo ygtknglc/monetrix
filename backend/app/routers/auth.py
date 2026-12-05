@@ -5,6 +5,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from app import ratelimit
 from app.db import session_scope, set_context
 from app.models import Membership, Organization, User
 from app.security import create_token, hash_password, verify_password
@@ -46,10 +47,16 @@ def register(body: RegisterIn) -> dict:
 
 @router.post("/login")
 def login(body: LoginIn) -> dict:
+    # Counted before checking, so parallel guesses cannot slip past; a success gives the slot back.
+    key = body.email.lower()
+    if not ratelimit.failed_logins.allow(key):
+        window = int(ratelimit.failed_logins.window_s)
+        raise HTTPException(429, "Too many failed logins, try again later", headers={"Retry-After": str(window)})
     with session_scope() as session:
         user = session.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
         if not verify_password(body.password, user.password_hash if user else _DUMMY_HASH) or user is None:
             raise HTTPException(401, "Invalid email or password")
+        ratelimit.failed_logins.release(key)
         set_context(session, user_id=user.id)
         rows = session.execute(
             select(Organization.id, Organization.name, Membership.role)
