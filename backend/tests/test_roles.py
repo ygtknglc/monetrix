@@ -27,3 +27,11 @@ def test_short_jwt_secret_rejected():
 
     with pytest.raises(ValidationError):
         Settings(jwt_secret="short", database_url="x", migration_database_url="x", field_key="x")
+
+
+def test_api_settings_do_not_need_owner_credentials(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
+    settings = Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key="x")
+    assert settings.database_url == "x"

@@ -20,5 +20,26 @@ services:
       timeout: 3s
       retries: 30
 
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://finance_owner:${FINANCE_OWNER_PASSWORD}@db:5432/finance
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://finance_app:${FINANCE_APP_PASSWORD}@db:5432/finance
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      FIELD_KEY: ${FIELD_KEY:?set in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
