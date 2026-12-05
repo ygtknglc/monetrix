@@ -88,7 +88,8 @@ def test_every_org_table_forces_rls(owner_conn):
         where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
           and a.attname = 'org_id' and not a.attisdropped
     """)).all()
-    assert {r[0] for r in rows} >= {"accounts", "memberships"}
+    assert {r[0] for r in rows} >= {
+        "accounts", "memberships", "categories", "category_rules", "counterparties", "uploads", "transactions"}
     assert all(r[1] and r[2] for r in rows), rows
 
 

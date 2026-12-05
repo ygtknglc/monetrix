@@ -57,7 +57,8 @@ def clean_database(migrated_database):
     yield
     engine = create_engine(os.environ["MIGRATION_DATABASE_URL"])
     with engine.begin() as conn:
-        conn.execute(text("truncate organizations, users, memberships, accounts cascade"))
+        conn.execute(text("truncate organizations, users, memberships, accounts, categories, category_rules, "
+                          "counterparties, uploads, transactions cascade"))
     engine.dispose()
 
 

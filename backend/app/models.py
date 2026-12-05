@@ -1,7 +1,8 @@
 import uuid
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -43,3 +44,67 @@ class Account(Base):
     iban_encrypted: Mapped[str | None] = mapped_column(String(500))
     currency: Mapped[str] = mapped_column(String(3), default="TRY")
     opening_balance: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+
+
+def _org_column() -> Mapped[uuid.UUID]:
+    return mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+
+
+# References between tenant tables are composite (org_id, id) foreign keys, defined in the migration.
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    name: Mapped[str] = mapped_column(String(100))
+    kind: Mapped[str] = mapped_column(String(10))
+
+
+class CategoryRule(Base):
+    __tablename__ = "category_rules"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    pattern: Mapped[str] = mapped_column(String(100))
+    category_id: Mapped[uuid.UUID]
+
+
+class Counterparty(Base):
+    __tablename__ = "counterparties"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    name: Mapped[str] = mapped_column(String(200))
+    normalized: Mapped[str] = mapped_column(String(200))
+
+
+class Upload(Base):
+    __tablename__ = "uploads"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    account_id: Mapped[uuid.UUID]
+    filename: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    imported: Mapped[int]
+    skipped: Mapped[int]
+    failed: Mapped[int]
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    account_id: Mapped[uuid.UUID]
+    upload_id: Mapped[uuid.UUID]
+    booked_on: Mapped[date]
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    description: Mapped[str] = mapped_column(String(500))
+    counterparty_id: Mapped[uuid.UUID | None]
+    category_id: Mapped[uuid.UUID | None]
+    category_source: Mapped[str | None] = mapped_column(String(4))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    occurrence: Mapped[int]
