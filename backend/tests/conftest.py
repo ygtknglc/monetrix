@@ -16,6 +16,7 @@ os.environ["DATABASE_URL"] = ENV["TEST_DATABASE_URL"]
 os.environ["MIGRATION_DATABASE_URL"] = ENV["TEST_MIGRATION_DATABASE_URL"]
 os.environ["JWT_SECRET"] = ENV["JWT_SECRET"]
 os.environ["FIELD_KEY"] = ENV["FIELD_KEY"]
+os.environ["ANTHROPIC_API_KEY"] = ""  # tests never call the real API
 
 
 @pytest.fixture

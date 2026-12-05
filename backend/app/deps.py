@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -23,11 +24,17 @@ class OrgContext:
     role: str
 
 
-def org_context(
+@dataclass
+class Identity:
+    user_id: uuid.UUID
+    org_id: uuid.UUID
+
+
+def identity(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     x_org_id: Annotated[str | None, Header()] = None,
-) -> Iterator[OrgContext]:
-    """Authenticate, check membership in the database, then scope the transaction to the organization."""
+) -> Identity:
+    """Authenticate the token and read the requested organization. Membership is not yet checked."""
     unauthorized = HTTPException(401, "Not authenticated", headers={"WWW-Authenticate": "Bearer"})
     if credentials is None:
         raise unauthorized
@@ -35,21 +42,33 @@ def org_context(
         user_id = decode_token(credentials.credentials)
     except InvalidToken:
         raise unauthorized from None
-    forbidden = HTTPException(403, "No access to this organization")
     try:
-        org_id = uuid.UUID(x_org_id or "")
+        return Identity(user_id, uuid.UUID(x_org_id or ""))
     except ValueError:
-        raise forbidden from None
+        raise _forbidden() from None
 
+
+def _forbidden() -> HTTPException:
+    return HTTPException(403, "No access to this organization")
+
+
+@contextmanager
+def open_org(user_id: uuid.UUID, org_id: uuid.UUID) -> Iterator[OrgContext]:
+    """Check membership in the database, then scope one transaction to the organization."""
     with session_scope() as session:
         set_context(session, user_id=user_id)
         role = session.scalar(
             select(Membership.role).where(Membership.org_id == org_id, Membership.user_id == user_id)
         )
         if role is None:
-            raise forbidden
+            raise _forbidden()
         set_context(session, org_id=org_id)
         yield OrgContext(session, user_id, org_id, role)
+
+
+def org_context(who: Annotated[Identity, Depends(identity)]) -> Iterator[OrgContext]:
+    with open_org(who.user_id, who.org_id) as context:
+        yield context
 
 
 # scope="function": the transaction commits before the response is sent.

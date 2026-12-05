@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str = Field(min_length=32)
     field_key: str
+    anthropic_api_key: str | None = None  # optional: LLM features are off without it
+    llm_model: str = "claude-opus-5-5"
 
     @field_validator("field_key")
     @classmethod
