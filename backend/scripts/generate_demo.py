@@ -1,4 +1,4 @@
-"""Write a fully synthetic bank statement: python3 scripts/generate_demo.py > demo.csv"""
+"""Write a fully synthetic bank statement: python3 scripts/generate_demo.py [seed] [--anomalies] > demo.csv"""
 
 import random
 import sys
@@ -11,7 +11,7 @@ def _amount(value: float) -> str:
     return f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
-def generate(seed: int = 1) -> str:
+def generate(seed: int = 1, anomalies: bool = False) -> str:
     rng = random.Random(seed)
     rows: list[tuple[date, str, float, str]] = []
     for year, month in MONTHS:
@@ -30,10 +30,16 @@ def generate(seed: int = 1) -> str:
             add(rng.randint(1, 28), "Mal alımı havalesi", -rng.uniform(9000, 24000), "Deneme Toptan Gıda")
         for _ in range(rng.randint(2, 6)):
             add(rng.randint(1, 28), "Akaryakıt", -rng.uniform(800, 2200), "Örnek Petrol")
+    if anomalies:  # added after all random draws, so the other rows stay the same
+        year, month = MONTHS[-1]
+        for day in (17, 18):
+            rows.append((date(year, month, day), "Mal alımı havalesi", -17850.0, "Deneme Toptan Gıda"))
+        rows.append((date(year, month, 22), "Elektrik faturası", -28400.0, "Örnek Elektrik"))
     lines = ["Tarih;Açıklama;Tutar;Karşı Taraf"]
     lines += [f"{d:%d.%m.%Y};{text};{_amount(value)};{who}" for d, text, value, who in sorted(rows)]
     return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
-    sys.stdout.write(generate(int(sys.argv[1]) if len(sys.argv) > 1 else 1))
+    arguments = [a for a in sys.argv[1:] if a != "--anomalies"]
+    sys.stdout.write(generate(int(arguments[0]) if arguments else 1, anomalies="--anomalies" in sys.argv))
