@@ -27,7 +27,7 @@ def test_short_jwt_secret_rejected():
     from app.config import Settings
 
     with pytest.raises(ValidationError):
-        Settings(jwt_secret="short", database_url="x", migration_database_url="x", field_key="x")
+        Settings(jwt_secret="short", database_url="x", migration_database_url="x", query_database_url="x", field_key="x")
 
 
 def test_api_settings_do_not_need_owner_credentials(monkeypatch):
@@ -35,7 +35,7 @@ def test_api_settings_do_not_need_owner_credentials(monkeypatch):
 
     monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
     key = Fernet.generate_key().decode()
-    settings = Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key=key)
+    settings = Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", query_database_url="x", field_key=key)
     assert settings.database_url == "x"
 
 
@@ -43,4 +43,4 @@ def test_invalid_field_key_rejected_at_startup():
     from app.config import Settings
 
     with pytest.raises(ValidationError, match="Fernet"):
-        Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", field_key="change-me")
+        Settings(_env_file=None, jwt_secret="s" * 32, database_url="x", query_database_url="x", field_key="change-me")

@@ -14,6 +14,7 @@ ENV = {**dotenv_values(ROOT / ".env"), **os.environ}
 # Point the application at the test database before any app module reads settings.
 os.environ["DATABASE_URL"] = ENV["TEST_DATABASE_URL"]
 os.environ["MIGRATION_DATABASE_URL"] = ENV["TEST_MIGRATION_DATABASE_URL"]
+os.environ["QUERY_DATABASE_URL"] = ENV["TEST_QUERY_DATABASE_URL"]
 os.environ["JWT_SECRET"] = ENV["JWT_SECRET"]
 os.environ["FIELD_KEY"] = ENV["FIELD_KEY"]
 os.environ["ANTHROPIC_API_KEY"] = ""  # tests never call the real API
@@ -59,7 +60,7 @@ def clean_database(migrated_database):
     engine = create_engine(os.environ["MIGRATION_DATABASE_URL"])
     with engine.begin() as conn:
         conn.execute(text("truncate organizations, users, memberships, accounts, categories, category_rules, "
-                          "counterparties, uploads, transactions cascade"))
+                          "counterparties, uploads, transactions, query_grants cascade"))
     engine.dispose()
 
 

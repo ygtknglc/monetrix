@@ -89,12 +89,24 @@ def test_every_org_table_forces_rls(owner_conn):
           and a.attname = 'org_id' and not a.attisdropped
     """)).all()
     assert {r[0] for r in rows} >= {
-        "accounts", "memberships", "categories", "category_rules", "counterparties", "uploads", "transactions"}
+        "accounts", "memberships", "categories", "category_rules", "counterparties", "uploads", "transactions",
+        "query_grants"}
     assert all(r[1] and r[2] for r in rows), rows
 
 
-def test_query_role_has_no_table_access(owner_conn):
-    count = owner_conn.execute(text("""
-        select count(*) from information_schema.role_table_grants where grantee = 'finance_query'
-    """)).scalar_one()
-    assert count == 0
+def test_query_role_has_only_the_reporting_columns(owner_conn):
+    rows = owner_conn.execute(text("""
+        select table_name, column_name, privilege_type from information_schema.column_privileges
+        where grantee = 'finance_query' and table_schema = 'public'
+    """)).all()
+    assert {privilege for _, _, privilege in rows} == {"SELECT"}
+    granted = {}
+    for table, column, _ in rows:
+        granted.setdefault(table, set()).add(column)
+    assert granted == {
+        "transactions": {"org_id", "account_id", "booked_on", "amount", "description", "counterparty_id", "category_id"},
+        "accounts": {"id", "org_id", "name", "opening_balance"},
+        "counterparties": {"id", "org_id", "name"},
+        "categories": {"id", "org_id", "name", "kind"},
+        "query_grants": {"pid", "org_id"},
+    }

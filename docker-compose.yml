@@ -33,6 +33,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://finance_app:${FINANCE_APP_PASSWORD}@db:5432/finance
+      QUERY_DATABASE_URL: postgresql+psycopg://finance_query:${FINANCE_QUERY_PASSWORD}@db:5432/finance
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       FIELD_KEY: ${FIELD_KEY:?set in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

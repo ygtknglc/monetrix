@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     database_url: str
+    query_database_url: str  # read-only role that runs model-written SQL
     jwt_secret: str = Field(min_length=32)
     field_key: str
     anthropic_api_key: str | None = None  # optional: LLM features are off without it
