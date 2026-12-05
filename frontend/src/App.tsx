@@ -1,7 +1,8 @@
-import { ArrowLeftRight, LayoutDashboard, LogOut, Upload as UploadIcon, Wallet } from "lucide-react";
+import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, Upload as UploadIcon, Wallet } from "lucide-react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
 import Accounts from "./pages/Accounts";
+import Ask from "./pages/Ask";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Transactions from "./pages/Transactions";
@@ -10,6 +11,7 @@ import { Logo } from "./ui";
 
 const LINKS = [
   { to: "/", label: "Pano", Icon: LayoutDashboard },
+  { to: "/sor", label: "Sor", Icon: MessageCircleQuestion },
   { to: "/islemler", label: "İşlemler", Icon: ArrowLeftRight },
   { to: "/yukle", label: "Yükle", Icon: UploadIcon },
   { to: "/hesaplar", label: "Hesaplar", Icon: Wallet },
@@ -51,6 +53,7 @@ export default function App() {
       <main key={session.org.id}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/sor" element={<Ask />} />
           <Route path="/islemler" element={<Transactions />} />
           <Route path="/yukle" element={<Upload />} />
           <Route path="/hesaplar" element={<Accounts />} />
