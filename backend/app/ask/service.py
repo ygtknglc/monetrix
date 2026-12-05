@@ -3,11 +3,13 @@
 No database transaction is held open while the model is being called.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 from decimal import Decimal
 
+from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.ask import audit
@@ -18,6 +20,8 @@ from app.categorize.llm import LLMError
 from app.categorize.masking import mask, pseudonyms, unmask
 from app.deps import open_org
 from app.models import Category
+
+log = logging.getLogger(__name__)
 
 EXPLAINED_ROWS = 50
 _NOT_TEXT = (type(None), bool, int, float, Decimal, date, time, timedelta)  # datetime is a date
@@ -47,36 +51,46 @@ def ask(user_id: uuid.UUID, org_id: uuid.UUID, question: str, analyst: Analyst) 
         with open_org(user_id, org_id) as context:
             audit.record(context.session, org_id, user_id, question=question, status=status, **details)
 
-    failed = None
-    for attempt in (1, 2):
-        try:
-            written = analyst.write_sql(masked_question, categories, date.today(), failed)
-        except LLMError:
-            note("error", reason="Model isteği başarısız oldu.")
-            raise
-        if written is None:
-            reason = "Bu soru eldeki verilerle cevaplanamıyor."
-            note("unanswerable", reason=reason)
-            return Answer("unanswerable", reason=reason)
-        try:
-            sql = check(written, literals=real)
-        except Rejected as rejected:
-            note("rejected", sql=written, reason=rejected.reason)
-            return Answer("rejected", sql=written, reason=rejected.reason)
-        try:
-            result = run_query(user_id, org_id, sql)
-            break
-        except QueryFailed as error:
-            note("error", sql=sql, reason=str(error))
-            # database messages quote values, so they are masked like any other data
-            failed = (written, mask(str(error), names))
-    else:
-        return Answer("error", sql=sql, reason="Sorgu veritabanında çalıştırılamadı.")
+    written = None
+    try:
+        failed = None
+        for attempt in (1, 2):
+            try:
+                written = analyst.write_sql(masked_question, categories, date.today(), failed)
+            except LLMError:
+                note("error", reason="Model isteği başarısız oldu.")
+                raise
+            if written is None:
+                reason = "Bu soru eldeki verilerle cevaplanamıyor."
+                note("unanswerable", reason=reason)
+                return Answer("unanswerable", reason=reason)
+            try:
+                sql = check(written, literals=real)
+            except Rejected as rejected:
+                note("rejected", sql=written, reason=rejected.reason)
+                return Answer("rejected", sql=written, reason=rejected.reason)
+            try:
+                result = run_query(user_id, org_id, sql)
+                break
+            except QueryFailed as error:
+                note("error", sql=sql, reason=str(error))
+                # database messages quote values, so they are masked like any other data
+                failed = (written, mask(str(error), names))
+        else:
+            return Answer("error", sql=sql, reason="Sorgu veritabanında çalıştırılamadı.")
 
-    rows = [[_plain(value) for value in row] for row in result.rows]
-    explanation = _explain(analyst, masked_question, result, rows, names, real)
-    note("ok", sql=sql, row_count=len(rows))
-    return Answer("ok", sql, result.columns, rows, result.truncated, explanation)
+        rows = [[_plain(value) for value in row] for row in result.rows]
+        explanation = _explain(analyst, masked_question, result, rows, names, real)
+        note("ok", sql=sql, row_count=len(rows))
+        return Answer("ok", sql, result.columns, rows, result.truncated, explanation)
+    except (LLMError, HTTPException):
+        raise  # already recorded, or the caller no longer has access
+    except Exception:
+        # Whatever went wrong, the question must not vanish from the record.
+        log.exception("Question failed unexpectedly")
+        reason = "Soru beklenmeyen bir hata nedeniyle cevaplanamadı."
+        note("error", sql=written, reason=reason)
+        return Answer("error", sql=written, reason=reason)
 
 
 def _plain(value: object) -> object:

@@ -5,7 +5,9 @@ from types import SimpleNamespace
 import anthropic
 import httpx2
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.ask.llm import ClaudeAnalyst, get_analyst
@@ -256,3 +258,32 @@ def test_claude_analyst_unanswerable_and_failures():
 
 def test_no_analyst_without_key():
     assert get_analyst() is None
+
+
+def boom(error):
+    def raise_it(*args, **kwargs):
+        raise error
+
+    return raise_it
+
+
+@pytest.mark.parametrize("target, error", [
+    ("app.ask.service.check", RecursionError("secret detail")),
+    ("app.ask.service.run_query", OperationalError("connect", {}, Exception("secret detail"))),
+    ("app.ask.service._explain", ValueError("secret detail")),
+])
+def test_unexpected_failure_is_audited(client, owner, data, use, app_engine, monkeypatch, target, error):
+    use(Fake("select count(*) from transactions"))
+    monkeypatch.setattr(target, boom(error))
+    response = ask(client, owner)
+    body = response.json()
+    assert response.status_code == 200 and body["status"] == "error" and body["rows"] == []
+    assert body["reason"] and "secret" not in response.text
+    [entry] = log(app_engine, owner)
+    assert entry.status == "error"
+
+
+def test_lost_membership_during_a_question_is_still_refused(client, owner, data, use, monkeypatch):
+    use(Fake("select 1"))
+    monkeypatch.setattr("app.ask.service.run_query", boom(HTTPException(403, "No access to this organization")))
+    assert ask(client, owner).status_code == 403

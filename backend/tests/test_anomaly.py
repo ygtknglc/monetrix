@@ -69,3 +69,8 @@ def test_monthly_fee_is_not_a_duplicate():
 def test_three_copies_give_two_findings():
     copies = [pay(-80, day=1), pay(-80, day=2), pay(-80, day=3)]
     assert [f.related_id for f in detect(copies)] == [copies[0].id, copies[1].id]
+
+
+def test_huge_ratio_score_is_capped():
+    [finding] = detect(usual([-0.01] * 8) + [pay("-9000000000000000.00", day=400)])
+    assert finding.score == Decimal("9999999999999999.99")  # the most the column holds

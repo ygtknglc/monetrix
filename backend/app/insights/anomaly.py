@@ -11,6 +11,7 @@ MINIMUM_GROUP = 8
 ROBUST_Z = Decimal("3.5")
 PRACTICAL = Decimal("1.5")  # statistically odd but only slightly larger is not worth anyone's time
 DUPLICATE_DAYS = 3
+MAX_SCORE = Decimal("9999999999999999.99")  # NUMERIC(18, 2)
 
 
 @dataclass
@@ -50,7 +51,7 @@ def _outliers(expenses: list[Payment]) -> list[Finding]:
         for payment, amount in zip(members, amounts):
             odd = spread == 0 or Decimal("0.6745") * (amount - median) / spread > ROBUST_Z
             if odd and amount > PRACTICAL * median:
-                findings.append(Finding(payment.id, "outlier", _two(median), _two(amount / median)))
+                findings.append(Finding(payment.id, "outlier", _two(median), _two(min(amount / median, MAX_SCORE))))
     return findings
 
 
