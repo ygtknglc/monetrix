@@ -17,6 +17,7 @@ dependencies = [
   "openpyxl",
   "defusedxml",
   "anthropic>=1",
+  "sqlglot>=30,<31",  # the SQL guard depends on parser behaviour
 ]
 
 [project.optional-dependencies]
