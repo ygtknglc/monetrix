@@ -60,7 +60,8 @@ def clean_database(migrated_database):
     engine = create_engine(os.environ["MIGRATION_DATABASE_URL"])
     with engine.begin() as conn:
         conn.execute(text("truncate organizations, users, memberships, accounts, categories, category_rules, "
-                          "counterparties, uploads, transactions, query_grants, audit_log, anomalies cascade"))
+                          "counterparties, uploads, transactions, query_grants, audit_log, anomalies, documents, "
+                          "document_chunks cascade"))
     engine.dispose()
 
 

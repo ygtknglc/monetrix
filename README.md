@@ -9,9 +9,10 @@
 
 A financial intelligence platform for small businesses, with a security layer between every question and
 the database. Upload a bank statement, see where the money goes, forecast the next 90 days, and ask
-questions in plain language without letting model-written SQL near anyone else's data.
+questions in plain language without letting model-written SQL near anyone else's data. Upload invoices and
+contracts as PDFs and search them, or ask about them, with retrieval-augmented generation on pgvector.
 
-Built with FastAPI, PostgreSQL 16 (row-level security), React, TypeScript and the Claude API. The
+Built with FastAPI, PostgreSQL 16 (row-level security, pgvector), React, TypeScript and the Claude API. The
 interface is available in English and Turkish. A portfolio project meant to run on your own computer. All
 screenshots show synthetic data.
 
@@ -75,6 +76,8 @@ Usage is billed to your key. Never commit `.env`.
 | Categorizing transactions | your correction rules first; optionally an LLM for the rest | rules only |
 | Questions in natural language | an LLM writes SQL and explains the result | unavailable |
 | Explaining a flagged payment | an LLM, on request | unavailable |
+| Document search | a local embedding model and pgvector; nothing leaves the server | works |
+| Answers from documents | retrieved passages, masked, go to an LLM that cites them | unavailable |
 | Cash forecast | statistics, no model | works |
 | Anomaly detection | statistics, no model | works |
 
@@ -101,6 +104,7 @@ Details and what is *not* protected: [threat model](docs/threat-model.md), [arch
 - CSV/XLSX statement upload with column mapping, Turkish and English number formats, duplicate detection
 - Dashboard: balance over time, monthly income and expense, spending by category
 - Questions, 30/60/90-day forecast, unusual and double payments, audit page
+- PDF invoices and contracts: semantic search and answers with page-level sources
 - Rate limits on model requests and failed logins
 - English and Turkish interface; AI answers follow the chosen language. Amounts are in Turkish lira
 
@@ -142,6 +146,29 @@ To measure SQL quality on the synthetic data (real API calls, billed to your key
 ```bash
 cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
 ```
+
+## Documents: search and answers (RAG)
+
+Owners upload PDFs with a text layer (invoices, contracts; up to 10 MB and 200 pages). The API reads the
+text page by page with `pypdf`, splits it into overlapping chunks of about 900 characters, and embeds each
+chunk with [`paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
+(384 dimensions, Turkish and English) through `fastembed`, on the server. The vectors go into a
+`vector(384)` column with an HNSW index.
+
+- **Search only** embeds the query and returns the nearest passages by cosine distance. It needs no API key and
+  sends nothing out.
+- **Ask** takes the five nearest passages, masks them like everything else that reaches the model, and
+  asks the LLM to answer from them alone and to cite the passages it used. The interface shows the answer
+  with the cited file names, pages and text.
+
+Both tables use the same row-level security as the rest of the data, so a search can only reach the caller's
+organization; `finance_query` has no access to them. The PDF itself is not stored, only its text chunks.
+
+The model (about 220 MB) is downloaded on first use into the `models` volume. Scanned PDFs without a text
+layer are rejected; there is no OCR.
+
+If your database volume was created before this feature, it has no `vector` extension and the migration
+stops with a message: run `docker compose down -v` (deletes local data) and start again.
 
 ## AI categorization (optional)
 
@@ -237,7 +264,8 @@ cd frontend && npm ci && npm test && npm run build
 - RLS trusts the context set by the API. It protects against missing filters, not against an attacker
   who can run arbitrary SQL as `finance_app`.
 - The `users` table is global and not covered by RLS.
-- Uploaded files are not stored; only parsed transactions are.
+- Uploaded files are not stored; only parsed transactions and document text chunks are.
+- Document search has no OCR and does not read tables or images inside PDFs.
 - Single currency (TRY). Opening balance means the balance before the oldest transaction.
 - Signing out revokes all of a user's tokens, so it signs them out on every device.
 - Changing a member's role means removing and adding them again. A newly added member sees the

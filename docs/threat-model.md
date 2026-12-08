@@ -40,6 +40,18 @@ The model has no tools and its reply is shown as plain text. Pseudonyms in it ar
 locally. The same rate limit as for questions applies. Tests: `test_anomaly_api.py`, `insights.test.tsx`.
 Explanations are not written to the audit log.
 
+## Document answers
+
+PDF text is extracted, chunked and embedded on the server; the embedding model runs locally. When a user
+presses "Ask", the five nearest passages, the file names and the question are masked like statement data and
+sent to the provider. A document can contain instructions aimed at the model, so passages are marked as
+untrusted data, the model has no tools, can only answer in text and must list the passages it used; the
+interface shows those passages next to the answer so a reader can check it. Masking finds IBANs, card, phone
+and ID numbers, long digit runs and known counterparties; other names and free-text details in a document are
+sent as they are. Chunks are protected by the same row-level security as transactions, and the role that
+runs model-written SQL cannot read them. Document questions share the question rate limit and are not
+written to the audit log. Tests: `test_documents.py`, `test_query_role.py`, `documents.test.tsx`.
+
 ## Audit page
 
 Only owners can list the log (`GET /audit`); viewers get 403. Questions are shown exactly as typed,

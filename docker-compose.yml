@@ -2,7 +2,7 @@ name: finance-intelligence
 
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16  # PostgreSQL 16 with the vector extension
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       FINANCE_OWNER_PASSWORD: ${FINANCE_OWNER_PASSWORD:?set in .env}
@@ -38,6 +38,9 @@ services:
       FIELD_KEY: ${FIELD_KEY:?set in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      EMBEDDING_CACHE: /models
+    volumes:
+      - models:/models  # the embedding model is downloaded once, on first use
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
@@ -53,3 +56,4 @@ services:
 
 volumes:
   pgdata:
+  models:

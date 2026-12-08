@@ -60,10 +60,21 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 | İşlem kategorileme | önce sizin kurallarınız, kalanlar için isteğe bağlı yapay zekâ | yalnız kurallar |
 | Doğal dilde soru sorma | yapay zekâ SQL yazar ve sonucu açıklar | kullanılamaz |
 | Anomali açıklaması | istek üzerine yapay zekâ | kullanılamaz |
+| Belgelerde arama | yerel embedding modeli ve pgvector; hiçbir şey dışarı çıkmaz | çalışır |
+| Belgelerden cevap (RAG) | bulunan bölümler maskelenip kaynak gösteren yapay zekâya gider | kullanılamaz |
 | Nakit tahmini | istatistik | çalışır |
 | Anomali tespiti | istatistik | çalışır |
 
 Otomatik testler sahte model istemcisi kullanır; API anahtarı gerektirmez ve ücret oluşturmaz.
+
+### Belgeler
+
+İşletme sahibi metin içeren PDF'ler (fatura, sözleşme; en fazla 10 MB ve 200 sayfa) yükler. Metin sayfa
+sayfa okunur, ~900 karakterlik örtüşen parçalara bölünür ve sunucuda çalışan çok dilli bir modelle vektöre
+çevrilip pgvector'da saklanır. "Yalnız ara" anahtarsız çalışır; "Sor" en yakın beş bölümü maskeleyip
+yapay zekâya gönderir ve cevabı kaynak sayfalarıyla gösterir. Model (~220 MB) ilk kullanımda indirilir.
+Bu özellikten önce oluşturulmuş bir veritabanında `vector` eklentisi yoktur: `docker compose down -v`
+(yerel verileri siler) ile yeniden başlatın.
 
 ## Güvenlik
 

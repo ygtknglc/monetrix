@@ -3,7 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import get_settings
-from app.routers import accounts, anomalies, ask, audit, auth, categories, dashboard, forecast, members, transactions, uploads
+from app.routers import (
+    accounts, anomalies, ask, audit, auth, categories, dashboard, documents, forecast, members, transactions, uploads,
+)
 
 
 @asynccontextmanager
@@ -13,7 +15,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="MONETRIX", description="Monetary intelligence, reimagined.", lifespan=lifespan)
-for module in (auth, accounts, members, uploads, categories, transactions, dashboard, audit, ask, forecast, anomalies):
+for module in (auth, accounts, members, uploads, categories, transactions, dashboard, audit, ask, forecast, anomalies,
+               documents):
     app.include_router(module.router)
 
 

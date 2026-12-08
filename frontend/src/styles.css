@@ -226,3 +226,9 @@ aside .lang { margin: -.5rem .5rem; }
   aside .who { width: 100%; order: 2; }
   aside .who strong { max-width: none; }
 }
+
+/* Documents: the passages an answer rests on */
+.sources { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.sources > .card + .card { margin-top: 0; }
+.sources .card-head { margin-bottom: .4rem; }
+.excerpt { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.55; white-space: pre-wrap; }

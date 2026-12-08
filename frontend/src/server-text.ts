@@ -14,6 +14,8 @@ const FROM_ENGLISH: Record<string, string> = {
   "Not a member": "Bu kişi üye değil. Sayfayı yenileyin",
   "Cannot remove the last owner": "Son işletme sahibi çıkarılamaz",
   "Anomaly not found": "Bulgu bulunamadı. Sayfayı yenileyin",
+  "Document not found": "Belge bulunamadı. Sayfayı yenileyin",
+  "Embedding model is not available": "Arama modeli yüklenemedi",
 };
 
 const FROM_TURKISH: [RegExp, string][] = [
@@ -61,6 +63,13 @@ const FROM_TURKISH: [RegExp, string][] = [
   [/^Kategori bulunamadı$/, "Category not found"],
   [/^Kural deseni en az 3 karakter olmalı$/, "A rule needs at least 3 characters"],
   [/^Dosya en fazla 5 MB olabilir$/, "A file can be at most 5 MB"],
+  [/^Yalnız PDF dosyaları yüklenebilir\.$/, "Only PDF files can be uploaded."],
+  [/^Şifreli PDF okunamaz\.$/, "Encrypted PDFs cannot be read."],
+  [/^Belge en fazla (\d+) sayfa olabilir\.$/, "A document can have at most $1 pages."],
+  [/^PDF okunamadı\.$/, "The PDF could not be read."],
+  [/^Belgede okunabilir metin yok\. Taranmış \(resim\) PDF'ler desteklenmiyor\.$/, "The document has no readable text. Scanned (image) PDFs are not supported."],
+  [/^Belge çok uzun\.$/, "The document is too long."],
+  [/^Belge en fazla 10 MB olabilir$/, "A document can be at most 10 MB"],
 ];
 
 export function serverText(message: string): string {
