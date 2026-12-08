@@ -18,6 +18,9 @@ dependencies = [
   "defusedxml",
   "anthropic>=1",
   "sqlglot>=30,<31",  # the SQL guard depends on parser behaviour
+  "pgvector>=0.4",
+  "pypdf>=5",
+  "fastembed>=0.7",  # local embedding model for document search
 ]
 
 [project.optional-dependencies]

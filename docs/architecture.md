@@ -6,10 +6,11 @@
 flowchart LR
   B[Browser<br/>React, TypeScript] -->|"/api"| W[nginx<br/>static files, CSP, proxy]
   W --> A[API<br/>FastAPI]
-  A -->|finance_app| D[(PostgreSQL 16)]
+  A -->|finance_app| D[(PostgreSQL 16<br/>pgvector)]
   A -->|"finance_query<br/>(model-written SQL only)"| D
   M[migrate<br/>Alembic, runs once] -->|finance_owner| D
   A -.->|"masked data, optional"| C[Claude API]
+  A --- E[embedding model<br/>local, fastembed]
 ```
 
 | Path | Contents |
@@ -19,8 +20,9 @@ flowchart LR
 | `backend/app/categorize` | rules, masking, model categorization |
 | `backend/app/ask` | SQL guard, read-only runner, model adapter, audit chain |
 | `backend/app/insights` | forecast and anomaly detection (no model) |
+| `backend/app/documents` | PDF text, chunking, local embeddings, vector search and answers from passages |
 | `backend/alembic` | schema, roles' grants, row-level security |
-| `db/init` | creates the database roles on first start |
+| `db/init` | creates the database roles and the `vector` extension on first start |
 | `frontend/src` | the interface |
 
 ## A question's path
@@ -76,3 +78,24 @@ erDiagram
 
 Every table holding an organization's data carries `org_id`, and references between such tables include it,
 so a row cannot point into another organization. Money is `NUMERIC(18, 2)`.
+
+## A document question's path
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as API
+  participant E as Embedding model (local)
+  participant D as PostgreSQL + pgvector
+  participant C as Claude API
+  U->>A: question
+  A->>E: question
+  E-->>A: 384-dimension vector
+  A->>D: five nearest chunks by cosine distance (finance_app, RLS)
+  D-->>A: passages with file name and page
+  A->>C: masked question and numbered, masked passages
+  C-->>A: answer and the passage numbers it used
+  A-->>U: answer (names restored) and the cited passages
+```
+
+"Search only" stops after the database step and returns the passages; nothing is sent to the provider.

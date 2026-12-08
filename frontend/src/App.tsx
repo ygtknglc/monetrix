@@ -1,4 +1,4 @@
-import { ArrowLeftRight, LayoutDashboard, LogOut, MessageCircleQuestion, ScrollText, Sparkles, TriangleAlert, TrendingUp, Upload as UploadIcon, Users, Wallet } from "lucide-react";
+import { ArrowLeftRight, FileText, LayoutDashboard, LogOut, MessageCircleQuestion, ScrollText, Sparkles, TriangleAlert, TrendingUp, Upload as UploadIcon, Users, Wallet } from "lucide-react";
 import { Fragment, useEffect, useRef } from "react";
 import { locale, t, useLang } from "./i18n";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -8,6 +8,7 @@ import Anomalies from "./pages/Anomalies";
 import Ask from "./pages/Ask";
 import Audit from "./pages/Audit";
 import Dashboard from "./pages/Dashboard";
+import Documents from "./pages/Documents";
 import Forecast from "./pages/Forecast";
 import Login from "./pages/Login";
 import Members from "./pages/Members";
@@ -18,6 +19,7 @@ import { LangSwitch, Logo, TAGLINE } from "./ui";
 const LINKS = [
   { to: "/", label: ["Pano", "Dashboard"], Icon: LayoutDashboard },
   { to: "/sor", label: ["Sor", "Ask"], Icon: MessageCircleQuestion, ai: true },
+  { to: "/belgeler", label: ["Belgeler", "Documents"], Icon: FileText, ai: true },
   { to: "/tahmin", label: ["Tahmin", "Forecast"], Icon: TrendingUp },
   { to: "/anomaliler", label: ["Anomaliler", "Anomalies"], Icon: TriangleAlert, ai: true },
   { to: "/islemler", label: ["İşlemler", "Transactions"], Icon: ArrowLeftRight, ai: true },
@@ -86,6 +88,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/sor" element={<Ask />} />
+          <Route path="/belgeler" element={<Documents />} />
           <Route path="/tahmin" element={<Forecast />} />
           <Route path="/anomaliler" element={<Anomalies />} />
           <Route path="/islemler" element={<Transactions />} />
