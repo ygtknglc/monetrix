@@ -24,6 +24,12 @@ only the owner's confirmations and rejections are stored.
 
 Sales invoices, partial payments, foreign currency, scanned PDFs.
 
+## Reading an invoice
+
+On the Documents page the owner can ask a model to propose vendor, total, invoice date and due date from one PDF.
+The proposal fills the form on the Invoices page; nothing is saved until the owner adds it. A field the document
+does not state, or that does not parse, is left empty.
+
 ## Steps
 
 1. Manual entry, matching and the Invoices page (no API key needed).

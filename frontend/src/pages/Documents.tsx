@@ -1,5 +1,6 @@
 import { FileText, Search, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { formatDate } from "../format";
@@ -57,7 +58,9 @@ export default function Documents() {
   const [removing, setRemoving] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"" | "upload" | "ask" | "search" | "delete">("");
+  const [busy, setBusy] = useState<"" | "upload" | "ask" | "search" | "delete" | "read">("");
+  const navigate = useNavigate();
+  const orgId = useAuth().session?.org.id;
 
   async function run(kind: typeof busy, action: () => Promise<void>) {
     setBusy(kind);
@@ -83,6 +86,22 @@ export default function Documents() {
       setFile(null);
       list.reload();
     });
+  };
+
+  const read = async (doc: Doc) => {
+    setBusy("read");
+    setMessage("");
+    setError("");
+    try {
+      const fields = await api(`/documents/${doc.id}/read-invoice`, { method: "POST" });
+      navigate("/faturalar", { state: { draft: fields, orgId } });
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      const noKey = t("Faturayı okumak için .env dosyasına ANTHROPIC_API_KEY ekleyip api servisini yeniden başlatın. Faturayı Faturalar sayfasından elle de girebilirsiniz.",
+        "To read invoices, add ANTHROPIC_API_KEY to .env and restart the api service. You can also enter the invoice by hand on the Invoices page.");
+      setError(status === 503 ? noKey : problems(status, (e as Error).message) || (e as Error).message);
+      setBusy("");
+    }
   };
 
   const ask = (event: FormEvent) => {
@@ -161,7 +180,10 @@ export default function Documents() {
                           <button className="quiet" onClick={() => setRemoving("")}>{t("Vazgeç", "Cancel")}</button>
                         </>
                       ) : (
-                        <button className="secondary" onClick={() => setRemoving(doc.id)}>{t("Sil", "Delete")}</button>
+                        <div className="actions">
+                          <button className="secondary" disabled={busy !== ""} onClick={() => read(doc)}><Sparkles size={16} aria-hidden />{t("Faturayı oku", "Read invoice")}</button>
+                          <button className="secondary" onClick={() => setRemoving(doc.id)}>{t("Sil", "Delete")}</button>
+                        </div>
                       )}
                     </td>
                   )}
@@ -171,6 +193,14 @@ export default function Documents() {
           </table>
         </div>
       )}
+
+      {owner && docs.length > 0 && (
+        <p className="muted note">
+          {t("“Faturayı oku” belgenin metnini dış bir yapay zekâ servisine gönderir. IBAN, kimlik, telefon ve kayıtlı karşı taraf adları gizlenir; ilk kez görülen bir firmanın adı ve adresi açık gider.",
+            "“Read invoice” sends the document's text to an external AI service. IBANs, ID and phone numbers and known counterparty names are masked; the name and address of a new vendor are sent as they are.")}
+        </p>
+      )}
+      {busy === "read" && <p role="status" className="ai-status">{t("Yapay zekâ faturayı okuyor…", "AI is reading the invoice…")}</p>}
 
       {docs.length > 0 && (
         <form className="card ask ai-surface" onSubmit={ask}>

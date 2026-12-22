@@ -108,6 +108,7 @@ Usage is billed to your key. Never commit `.env`.
 | Explaining a flagged payment | an LLM, on request | unavailable |
 | Document search | a local embedding model and pgvector; nothing leaves the server | works |
 | Answers from documents | retrieved passages, masked, go to an LLM that cites them | unavailable |
+| Reading an invoice | on request, an LLM proposes the fields from a PDF; you confirm them | enter them by hand |
 | Cash forecast | statistics, no model | works |
 | Anomaly detection | statistics, no model | works |
 
