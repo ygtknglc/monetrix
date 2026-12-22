@@ -182,6 +182,12 @@ To measure SQL quality on the synthetic data (real API calls, billed to your key
 cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
 ```
 
+To measure how well invoices are read, on five synthetic ones (real API calls, billed to your key):
+
+```bash
+cd backend && .venv/bin/python -m scripts.evaluate_invoices
+```
+
 ### Documents: search and answers (RAG)
 
 Owners upload PDFs with a text layer (invoices, contracts; up to 10 MB and 200 pages). The API reads the
