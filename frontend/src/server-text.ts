@@ -15,6 +15,9 @@ const FROM_ENGLISH: Record<string, string> = {
   "Cannot remove the last owner": "Son işletme sahibi çıkarılamaz",
   "Anomaly not found": "Bulgu bulunamadı. Sayfayı yenileyin",
   "Document not found": "Belge bulunamadı. Sayfayı yenileyin",
+  "Invoice not found": "Fatura bulunamadı. Sayfayı yenileyin",
+  "Transaction not found": "İşlem bulunamadı. Sayfayı yenileyin",
+  "This payment is not available for the invoice": "Bu ödeme bu fatura için seçilemiyor. Sayfayı yenileyin",
   "Embedding model is not available": "Arama modeli yüklenemedi",
 };
 
