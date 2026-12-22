@@ -166,6 +166,8 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .finding .ai-note .explanation { margin-top: .5rem; }
 .finding.dismissed { opacity: .65; }
 .note + .stack { margin-top: .9rem; }
+.note + .card { margin-top: 1.25rem; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
 
 /* audit */
 .entry { display: flex; flex-direction: column; gap: .4rem; }

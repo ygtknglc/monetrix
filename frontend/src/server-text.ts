@@ -63,6 +63,8 @@ const FROM_TURKISH: [RegExp, string][] = [
   [/^Çok fazla istek gönderdiniz\. Bir dakika bekleyin\.$/, "Too many requests. Wait a minute."],
   [/^Yapay zekâ servisine ulaşılamadı$/, "The AI service could not be reached"],
   [/^İşlem bulunamadı$/, "Transaction not found"],
+  [/^Belge bir fatura için çok uzun\.$/, "The document is too long to be an invoice."],
+  [/^Belgede fatura bulunamadı\.$/, "No invoice was found in the document."],
   [/^Kategori bulunamadı$/, "Category not found"],
   [/^Kural deseni en az 3 karakter olmalı$/, "A rule needs at least 3 characters"],
   [/^Dosya en fazla 5 MB olabilir$/, "A file can be at most 5 MB"],

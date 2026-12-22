@@ -81,3 +81,11 @@ Tests: `test_audit_api.py`, `test_ask.py`, `audit.test.tsx`.
 - Registration has no rate limit and, like adding a member, reveals whether an e-mail is registered.
 - A stolen token that is never signed out stays valid until it expires (30 minutes).
 - Local development setup only: no TLS.
+
+## Reading an invoice
+
+Only when an owner presses "read invoice", the whole text of that one document (at most 20,000 characters) is sent
+to the provider, masked like document answers. The vendor of a first invoice is not yet a known counterparty, so its
+name and address are sent as they are; the screen says so. A document can contain instructions aimed at the model:
+it has no tools, its reply is limited to four fields that are validated, and nothing is saved until the owner checks
+the form and adds the invoice. Tests: `test_read_invoice.py`, `read-invoice.test.tsx`.

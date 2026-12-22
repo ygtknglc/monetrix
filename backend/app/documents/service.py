@@ -19,6 +19,7 @@ from app.documents.extract import UnreadableDocument, chunk_pages
 from app.models import Document, DocumentChunk
 
 MAX_CHUNKS = 400
+MAX_INVOICE_CHARS = 20_000
 SEARCH_LIMIT = 5
 
 
@@ -82,6 +83,30 @@ def find(user_id: uuid.UUID, org_id: uuid.UUID, query: str, embedder: Embedder) 
     [vector] = embedder.embed([query])
     with open_org(user_id, org_id) as context:
         return search(context.session, vector)
+
+
+def read_invoice(
+    user_id: uuid.UUID, org_id: uuid.UUID, document_id: uuid.UUID, analyst: Analyst
+) -> dict[str, str | None]:
+    """Fields proposed from a stored document. Nothing is saved; the owner confirms them as an invoice."""
+    with open_org(user_id, org_id) as context:
+        chunks = context.session.scalars(
+            select(DocumentChunk.content)
+            .where(DocumentChunk.org_id == org_id, DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.ordinal)
+        ).all()
+        names = pseudonyms(context.session, org_id)
+    if not chunks:
+        raise HTTPException(404, "Document not found")
+    content = "\n".join(chunks)  # neighbouring chunks overlap a little, which does no harm here
+    if len(content) > MAX_INVOICE_CHARS:  # refused rather than cut: the total is often on the last page
+        raise HTTPException(422, "Belge bir fatura için çok uzun.")
+    fields = analyst.read_invoice(mask(content, names))
+    if fields is None:
+        raise HTTPException(422, "Belgede fatura bulunamadı.")
+    if fields["vendor"]:
+        fields = {**fields, "vendor": unmask(fields["vendor"], {p: n for n, p in names.items()})}
+    return fields
 
 
 def answer(

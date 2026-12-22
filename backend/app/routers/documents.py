@@ -38,6 +38,12 @@ def _shown(document: Document) -> dict:
             "chunks": document.chunks, "created_at": document.created_at.isoformat() if document.created_at else None}
 
 
+def _limit(who: Identity) -> None:
+    if not ratelimit.questions.allow(f"{who.user_id}:{who.org_id}"):
+        window = int(ratelimit.questions.window_s)
+        raise HTTPException(429, "Too many questions, wait a minute", headers={"Retry-After": str(window)})
+
+
 def _require_owner(who: Identity) -> None:
     with open_org(who.user_id, who.org_id) as context:  # strangers are refused before anything else happens
         if context.role != "owner":
@@ -78,6 +84,22 @@ def delete_document(document_id: uuid.UUID, context: Owner) -> None:
         raise HTTPException(404, "Document not found")
 
 
+@router.post("/documents/{document_id}/read-invoice")
+def read_invoice(
+    document_id: uuid.UUID,
+    who: Annotated[Identity, Depends(identity)],  # not Owner: no transaction while the model reads
+    analyst: Annotated[Analyst | None, Depends(get_analyst)],
+) -> dict:
+    _require_owner(who)
+    if analyst is None:
+        raise HTTPException(503, "LLM is not configured")
+    _limit(who)
+    try:
+        return service.read_invoice(who.user_id, who.org_id, document_id, analyst)
+    except LLMError:
+        raise HTTPException(502, "The model could not answer") from None
+
+
 @router.post("/documents/search")
 def search_documents(
     body: QueryIn,
@@ -104,9 +126,7 @@ def ask_documents(
         pass
     if analyst is None:
         raise HTTPException(503, "LLM is not configured")
-    if not ratelimit.questions.allow(f"{who.user_id}:{who.org_id}"):
-        window = int(ratelimit.questions.window_s)
-        raise HTTPException(429, "Too many questions, wait a minute", headers={"Retry-After": str(window)})
+    _limit(who)
     try:
         return asdict(service.answer(who.user_id, who.org_id, body.question, embedder, analyst))
     except EmbeddingUnavailable:

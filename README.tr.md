@@ -104,6 +104,7 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 | Anomali açıklaması | istek üzerine yapay zekâ | kullanılamaz |
 | Belgelerde arama | yerel embedding modeli ve pgvector; hiçbir şey dışarı çıkmaz | çalışır |
 | Belgelerden cevap (RAG) | bulunan bölümler maskelenip kaynak gösteren yapay zekâya gider | kullanılamaz |
+| Faturayı okuma | istek üzerine yapay zekâ PDF'ten alanları önerir, siz onaylarsınız | elle girilir |
 | Nakit tahmini | istatistik | çalışır |
 | Anomali tespiti | istatistik | çalışır |
 

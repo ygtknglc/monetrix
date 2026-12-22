@@ -108,6 +108,7 @@ Usage is billed to your key. Never commit `.env`.
 | Explaining a flagged payment | an LLM, on request | unavailable |
 | Document search | a local embedding model and pgvector; nothing leaves the server | works |
 | Answers from documents | retrieved passages, masked, go to an LLM that cites them | unavailable |
+| Reading an invoice | on request, an LLM proposes the fields from a PDF; you confirm them | enter them by hand |
 | Cash forecast | statistics, no model | works |
 | Anomaly detection | statistics, no model | works |
 
@@ -179,6 +180,12 @@ To measure SQL quality on the synthetic data (real API calls, billed to your key
 
 ```bash
 cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
+```
+
+To measure how well invoices are read, on five synthetic ones (real API calls, billed to your key):
+
+```bash
+cd backend && .venv/bin/python -m scripts.evaluate_invoices
 ```
 
 ### Documents: search and answers (RAG)
