@@ -1,22 +1,51 @@
-# MONETRIX
+<h1 align="center">MONETRIX</h1>
 
-**Monetary intelligence, reimagined.**
+<p align="center"><i>Monetary intelligence, reimagined.</i></p>
 
-[English](README.md) | [Türkçe](README.tr.md)
+<p align="center">
+  <b>Shows a small business where its money goes.</b><br>
+  Upload a bank statement to see your spending, an estimate of your balance for the next 90 days,<br>
+  and payments that look unusual. You can also ask questions in everyday language.
+</p>
 
-[![CI](https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml/badge.svg)](https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-A financial intelligence platform for small businesses, with a security layer between every question and
-the database. Upload a bank statement, see where the money goes, forecast the next 90 days, and ask
-questions in plain language without letting model-written SQL near anyone else's data. Upload invoices and
-contracts as PDFs and search them, or ask about them, with retrieval-augmented generation on pgvector.
+<p align="center">
+  <a href="https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml"><img src="https://github.com/ygtknglc/monetrix/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
 
-Built with FastAPI, PostgreSQL 16 (row-level security, pgvector), React, TypeScript and the Claude API. The
-interface is available in English and Turkish. A portfolio project meant to run on your own computer. All
-screenshots show synthetic data.
+![Dashboard with income, expenses and balance over time](docs/screenshots/dashboard.jpg)
 
-![Dashboard with synthetic data](docs/screenshots/dashboard.jpg)
+<p align="center"><sub>All screenshots show synthetic data. A portfolio project meant to run on your own computer.</sub></p>
+
+## What you can do with it
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/spending-detail.jpg" alt="Spending by category"></td>
+    <td><b>See where the money goes</b><br>Your payments are grouped into categories such as rent, salaries and suppliers. Correct one, and similar payments can follow.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/forecast-detail.jpg" alt="Expected balance in 30, 60 and 90 days"></td>
+    <td><b>Look ahead 90 days</b><br>Monetrix finds your regular payments and estimates your balance. It warns you if the balance may drop below zero. This is an estimate, not a guarantee.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/anomalies-detail.jpg" alt="An unusually large bill and a possible double payment"></td>
+    <td><b>Catch unusual payments</b><br>It points out bills far above the usual amount and payments that may have been made twice. You decide whether they are fine.</td>
+  </tr>
+</table>
+
+- **Ask in your own words:** for example, "How much did I spend on rent this year?" (needs an API key)
+- **Search your documents:** upload invoices and contracts as PDFs and find the passage you need.
+- **Use it in English or Turkish.**
+
+## Is my data safe?
+
+- **It runs on your computer.** Your data stays in your own local database unless you turn on the AI features.
+- **Before anything goes to the AI, sensitive details are hidden:** account, ID, card and phone numbers, e-mail addresses and known company names. Names that appear only inside a payment description can be missed.
+- **Businesses are kept apart.** The database itself blocks one business from reading another's records.
+- **Every question is logged** in a record that shows if someone changed it.
 
 ## Quick start
 
@@ -86,7 +115,21 @@ no model decides what they show.
 
 The automated tests use fake model clients, so they run without an API key and cost nothing.
 
-## Security in short
+---
+
+## Technical details
+
+A financial intelligence platform for small businesses, with a security layer between every question and
+the database, so model-written SQL gets nowhere near anyone else's data. Document questions use
+retrieval-augmented generation on pgvector.
+
+Built with FastAPI, PostgreSQL 16 (row-level security, pgvector), React, TypeScript and the Claude API.
+
+Full screenshots: [dashboard](docs/screenshots/dashboard.jpg), [spending](docs/screenshots/spending.jpg),
+[forecast](docs/screenshots/forecast.jpg), [anomalies](docs/screenshots/anomalies.jpg),
+[transactions](docs/screenshots/transactions.jpg), [login](docs/screenshots/login.jpg).
+
+### Security in short
 
 - Model-written SQL passes an allowlist check on its syntax tree, then runs as a role that can only
   `SELECT` a few columns and cannot choose its organization.
@@ -96,7 +139,7 @@ The automated tests use fake model clients, so they run without an API key and c
 
 Details and what is *not* protected: [threat model](docs/threat-model.md), [architecture](docs/architecture.md).
 
-## Features
+### Features
 
 - Registration and login (Argon2 password hashes, 30-minute JWT, server-side sign-out), `owner` and `viewer` roles
 - Member management: an owner adds registered users by e-mail and removes them
@@ -108,7 +151,7 @@ Details and what is *not* protected: [threat model](docs/threat-model.md), [arch
 - Rate limits on model requests and failed logins
 - English and Turkish interface; AI answers follow the chosen language. Amounts are in Turkish lira
 
-## Configuration notes
+### Configuration notes
 
 `make_env.py` writes `.env` with new random passwords and keys and never replaces an existing file.
 Database roles are created only when the volume is first initialized, so keep that file. The API is at
@@ -122,17 +165,7 @@ python3 backend/scripts/generate_demo.py 7 --anomalies --english > my-demo.csv
 
 In Windows PowerShell 5 this redirect produces an encoding the upload rejects; use the committed sample there.
 
-## Screens
-
-![Monthly totals and spending by category](docs/screenshots/spending.jpg)
-
-![90-day cash forecast with an 80% band](docs/screenshots/forecast.jpg)
-
-![Flagged payments](docs/screenshots/anomalies.jpg)
-
-More: [login](docs/screenshots/login.jpg), [transactions](docs/screenshots/transactions.jpg).
-
-## Asking questions (needs an API key)
+### Asking questions (needs an API key)
 
 The question is masked, the model writes one `SELECT`, the guard checks and rewrites it, and a read-only
 role runs it. The first 50 result rows are masked and sent back to the model for a short explanation.
@@ -147,7 +180,7 @@ To measure SQL quality on the synthetic data (real API calls, billed to your key
 cd backend && .venv/bin/python -m scripts.evaluate --email you@example.com
 ```
 
-## Documents: search and answers (RAG)
+### Documents: search and answers (RAG)
 
 Owners upload PDFs with a text layer (invoices, contracts; up to 10 MB and 200 pages). The API reads the
 text page by page with `pypdf`, splits it into overlapping chunks of about 900 characters, and embeds each
@@ -170,7 +203,7 @@ layer are rejected; there is no OCR.
 If your database volume was created before this feature, it has no `vector` extension and the migration
 stops with a message: run `docker compose down -v` (deletes local data) and start again.
 
-## AI categorization (optional)
+### AI categorization (optional)
 
 Without `ANTHROPIC_API_KEY` in `.env` nothing leaves your machine. With it, an owner can press
 "Categorize with AI". Only then, for uncategorized rows, the masked description and the direction
@@ -186,7 +219,7 @@ inside a description are sent as they are.
 The model's reply is treated as untrusted: only known rows and categories matching the payment direction
 are applied, and your own choices are never overwritten.
 
-## Cash forecast
+### Cash forecast
 
 No model is involved.
 
@@ -205,7 +238,7 @@ fell inside the band 30 days ahead in 39. The central estimate was clearly bette
 changes" over an 8-day window containing rent and salaries, but **not** over a whole month, where the
 synthetic business roughly breaks even. It has not been tested on real bank data.
 
-## Anomaly detection
+### Anomaly detection
 
 Runs after every upload and category change; an owner can also rescan. Only expenses are checked, transfers are skipped.
 
@@ -220,7 +253,7 @@ dismisses a finding and the dismissal survives later scans.
 An owner can ask for an explanation of one finding (needs an API key, billed). The answer is stored and
 reused until the numbers behind the finding change. See the [threat model](docs/threat-model.md) for what is sent.
 
-## Tenant isolation
+### Tenant isolation
 
 | Role | Used by | Rights |
 |---|---|---|
@@ -232,7 +265,7 @@ Each request is one transaction. The API verifies membership in the database, th
 `app.user_id` and `app.org_id` with transaction-local `set_config`. Policies read those settings;
 without them no tenant row is visible. `FORCE ROW LEVEL SECURITY` applies the policies to the table owner too.
 
-## Screenshots
+### Screenshots
 
 With the stack running locally and Google Chrome installed:
 
@@ -244,7 +277,7 @@ Each run registers two throwaway synthetic organizations in the local database a
 `docs/screenshots` and Turkish ones to `docs/screenshots/tr`. `npm run screenshots -- --with-ask`
 also asks one real question and writes `ask.jpg` and `audit.jpg` (needs an API key, billed).
 
-## Tests
+### Tests
 
 Tests run against the real `finance_test` database, so the stack's database must be running. They never
 call the model API.
@@ -259,7 +292,7 @@ cd frontend && npm ci && npm test && npm run build
 
 [CI](.github/workflows/ci.yml) runs both, and starts the whole Compose stack once as a smoke test.
 
-## Known limitations
+### Known limitations
 
 - RLS trusts the context set by the API. It protects against missing filters, not against an attacker
   who can run arbitrary SQL as `finance_app`.

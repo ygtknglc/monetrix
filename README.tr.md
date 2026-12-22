@@ -1,17 +1,46 @@
-# MONETRIX
+<h1 align="center">MONETRIX</h1>
 
-**Monetary intelligence, reimagined.**
+<p align="center"><i>Monetary intelligence, reimagined.</i></p>
 
-[English](README.md) | [Türkçe](README.tr.md)
+<p align="center">
+  <b>Küçük işletmeye parasının nereye gittiğini gösterir.</b><br>
+  Banka dökümünüzü yükleyin; harcamalarınızı, önümüzdeki 90 gün için bakiye tahminini<br>
+  ve olağan dışı ödemeleri görün. İsterseniz günlük dille soru da sorun.
+</p>
 
-Küçük işletmeler için bir finansal zekâ platformu. Banka dökümünüzü yükleyin, paranın nereye gittiğini
-görün, 90 günlük nakit tahmini alın ve verilerinize Türkçe soru sorun. Her soru ile veritabanı arasında
-bir güvenlik katmanı vardır: yapay zekânın yazdığı SQL başka bir işletmenin verisine ulaşamaz.
+<p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-FastAPI, PostgreSQL 16 (satır düzeyi güvenlik), React, TypeScript ve Claude API ile yazıldı. Kendi
-bilgisayarınızda çalıştırmak için hazırlanmış bir portföy projesidir. Ekran görüntülerindeki veriler sentetiktir.
+![Gelir, gider ve bakiyeyi gösteren pano](docs/screenshots/tr/dashboard.jpg)
 
-![Sentetik verilerle pano](docs/screenshots/tr/dashboard.jpg)
+<p align="center"><sub>Ekran görüntülerindeki veriler sentetiktir. Kendi bilgisayarınızda çalıştırmak için hazırlanmış bir portföy projesidir.</sub></p>
+
+## Neler yapabilirsiniz?
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tr/spending-detail.jpg" alt="Kategorilere göre harcamalar"></td>
+    <td><b>Paranın nereye gittiğini görün</b><br>Ödemeleriniz kira, maaş, tedarikçi gibi kategorilere ayrılır. Birini düzeltin, benzerlerine de uygulayın.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tr/forecast-detail.jpg" alt="30, 60 ve 90 gün sonrası için beklenen bakiye"></td>
+    <td><b>90 gün sonrasına bakın</b><br>Monetrix düzenli ödemelerinizi bulur ve bakiyenizi tahmin eder. Bakiye sıfırın altına düşebilecekse uyarır. Bu bir tahmindir, garanti değildir.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tr/anomalies-detail.jpg" alt="Olağandan yüksek fatura ve olası çift ödeme"></td>
+    <td><b>Olağan dışı ödemeleri yakalayın</b><br>Her zamankinden çok yüksek faturaları ve iki kez yapılmış olabilecek ödemeleri gösterir. Sorun olup olmadığına siz karar verirsiniz.</td>
+  </tr>
+</table>
+
+- **Kendi cümlelerinizle sorun:** Örneğin "Bu yıl kiraya ne kadar ödedim?" (API anahtarı gerekir)
+- **Belgelerinizde arayın:** Fatura ve sözleşmeleri PDF olarak yükleyin, aradığınız bölümü bulun.
+- **Türkçe veya İngilizce kullanın.**
+
+## Verilerim güvende mi?
+
+- **Kendi bilgisayarınızda çalışır.** Yapay zekâ özelliklerini açmadığınız sürece verileriniz yerel veritabanınızda kalır.
+- **Yapay zekâya bir şey gitmeden önce hassas bilgiler gizlenir:** hesap, kimlik, kart ve telefon numaraları, e-posta adresleri ve bilinen firma adları. Yalnızca ödeme açıklamasında geçen adlar gözden kaçabilir.
+- **İşletmeler birbirinden ayrıdır.** Bir işletmenin başka bir işletmenin kayıtlarını okumasını veritabanı engeller.
+- **Her soru kaydedilir.** Kayıt sonradan değiştirilirse bu anlaşılır.
 
 ## Hızlı başlangıç
 
@@ -55,6 +84,18 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 `.env` dosyasındaki `ANTHROPIC_API_KEY` alanına kendi Anthropic API anahtarınızı yazın ve
 `docker compose up -d` çalıştırın. Kullanım sizin anahtarınıza ücretlendirilir. `.env` dosyasını paylaşmayın.
 
+### Sorun giderme
+
+- **Port kullanımda** (çoğunlukla 5432): `.env` dosyasına `DB_PORT=5433`, `API_PORT=8001` veya
+  `WEB_PORT=8081` ekleyin. Testler veritabanını 5432'de bekler.
+- **Açılışta 502:** API henüz başlıyor; birkaç saniye sonra sayfayı yenileyin.
+- **Parola doğrulama hatası:** `.env` veritabanından sonra yeniden oluşturulmuş. `docker compose down -v`
+  (yerel verileri siler) ve yeniden başlatın.
+
+> **İnternete açık bir sunucuya kurmayın.** TLS yoktur ve kayıt işlemi hız sınırlı değildir.
+
+## Hangi özellik yapay zekâ kullanır?
+
 | Özellik | Nasıl çalışır | Anahtar yoksa |
 |---|---|---|
 | İşlem kategorileme | önce sizin kurallarınız, kalanlar için isteğe bağlı yapay zekâ | yalnız kurallar |
@@ -67,6 +108,15 @@ Uygulamayı `docker compose down` ile durdurun. `docker compose down -v` tüm ve
 
 Otomatik testler sahte model istemcisi kullanır; API anahtarı gerektirmez ve ücret oluşturmaz.
 
+---
+
+## Teknik ayrıntılar
+
+Her soru ile veritabanı arasında bir güvenlik katmanı vardır: yapay zekânın yazdığı SQL başka bir
+işletmenin verisine ulaşamaz. FastAPI, PostgreSQL 16 (satır düzeyi güvenlik, pgvector), React, TypeScript ve
+Claude API ile yazıldı. Tahmin yöntemi, anomali kuralları, testler ve bilinen sınırlar için
+[İngilizce README](README.md#technical-details).
+
 ### Belgeler
 
 İşletme sahibi metin içeren PDF'ler (fatura, sözleşme; en fazla 10 MB ve 200 sayfa) yükler. Metin sayfa
@@ -76,7 +126,7 @@ yapay zekâya gönderir ve cevabı kaynak sayfalarıyla gösterir. Model (~220 M
 Bu özellikten önce oluşturulmuş bir veritabanında `vector` eklentisi yoktur: `docker compose down -v`
 (yerel verileri siler) ile yeniden başlatın.
 
-## Güvenlik
+### Güvenlik
 
 - Yapay zekânın yazdığı SQL, sözdizimi ağacı üzerinde izin listesi denetiminden geçer ve yalnız okuyabilen
   ayrı bir veritabanı rolüyle çalışır.
@@ -85,16 +135,6 @@ Bu özellikten önce oluşturulmuş bir veritabanında `vector` eklentisi yoktur
 - Her soru, değiştirilmesi tespit edilebilen (HMAC zincirli) denetim kaydına yazılır.
 
 Ayrıntılar ve korunmayan durumlar: [tehdit modeli](docs/threat-model.md), [mimari](docs/architecture.md) (İngilizce).
-
-## Sorun giderme
-
-- **Port kullanımda** (çoğunlukla 5432): `.env` dosyasına `DB_PORT=5433`, `API_PORT=8001` veya
-  `WEB_PORT=8081` ekleyin. Testler veritabanını 5432'de bekler.
-- **Açılışta 502:** API henüz başlıyor; birkaç saniye sonra sayfayı yenileyin.
-- **Parola doğrulama hatası:** `.env` veritabanından sonra yeniden oluşturulmuş. `docker compose down -v`
-  (yerel verileri siler) ve yeniden başlatın.
-
-> **İnternete açık bir sunucuya kurmayın.** TLS yoktur ve kayıt işlemi hız sınırlı değildir.
 
 ## Lisans ve yazar
 
