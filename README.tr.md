@@ -33,6 +33,7 @@
 
 - **Kendi cümlelerinizle sorun:** Örneğin "Bu yıl kiraya ne kadar ödedim?" (API anahtarı gerekir)
 - **Belgelerinizde arayın:** Fatura ve sözleşmeleri PDF olarak yükleyin, aradığınız bölümü bulun.
+- **Ödenmemiş faturaları görün:** gelen faturaları girin; MONETRIX eşleşen banka ödemesini bulur ([nasıl karar verir](docs/invoice-matching.md)).
 - **Türkçe veya İngilizce kullanın.**
 
 ## Verilerim güvende mi?

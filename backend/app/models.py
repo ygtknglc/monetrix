@@ -112,6 +112,27 @@ class Transaction(Base):
     occurrence: Mapped[int]
 
 
+class Invoice(Base):
+    __tablename__ = "invoices"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID] = _org_column()
+    vendor: Mapped[str] = mapped_column(String(200))
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    issued_on: Mapped[date]
+    due_on: Mapped[date | None]
+    transaction_id: Mapped[uuid.UUID | None]  # the payment the owner confirmed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InvoiceRejection(Base):
+    __tablename__ = "invoice_rejections"
+
+    org_id: Mapped[uuid.UUID] = _org_column()
+    invoice_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    transaction_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+
+
 class AuditEntry(Base):
     __tablename__ = "audit_log"
 

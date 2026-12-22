@@ -38,6 +38,7 @@
 
 - **Ask in your own words:** for example, "How much did I spend on rent this year?" (needs an API key)
 - **Search your documents:** upload invoices and contracts as PDFs and find the passage you need.
+- **See which invoices are unpaid:** enter the invoices you received; MONETRIX looks for the matching bank payment ([how it decides](docs/invoice-matching.md)).
 - **Use it in English or Turkish.**
 
 ## Is my data safe?

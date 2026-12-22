@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.routers import (
-    accounts, anomalies, ask, audit, auth, categories, dashboard, documents, forecast, members, transactions, uploads,
+    accounts, anomalies, ask, audit, auth, categories, dashboard, documents, forecast, invoices, members, transactions, uploads,
 )
 
 
@@ -16,7 +16,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="MONETRIX", description="Monetary intelligence, reimagined.", lifespan=lifespan)
 for module in (auth, accounts, members, uploads, categories, transactions, dashboard, audit, ask, forecast, anomalies,
-               documents):
+               documents, invoices):
     app.include_router(module.router)
 
 
