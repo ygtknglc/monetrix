@@ -138,6 +138,10 @@ Bu özellikten önce oluşturulmuş bir veritabanında `vector` eklentisi yoktur
 
 Ayrıntılar ve korunmayan durumlar: [tehdit modeli](docs/threat-model.md), [mimari](docs/architecture.md) (İngilizce).
 
+## Kendi asistanınızdan sorun (MCP)
+
+Claude ya da başka bir MCP istemcisi "hangi faturalar ödenmedi?" sorusunu sizin verinizden yanıtlayabilir. Altı araç vardır, hepsi salt okunurdur ve sizin hesabınızla giriş yapar. IBAN, kart ve kimlik numaraları yanıtlardan çıkarılır; firma adları ve tutarlar bağladığınız asistana gider. Kurulum: [İngilizce README](README.md#ask-from-your-own-assistant-mcp).
+
 ## Lisans ve yazar
 
 [MIT](LICENSE). Garanti verilmez; finansal tavsiye değildir.

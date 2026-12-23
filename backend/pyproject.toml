@@ -25,7 +25,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx2"]
+mcp = ["mcp>=2,<3", "httpx"]
+dev = ["pytest", "httpx2", "mcp>=2,<3", "httpx"]
 
 [build-system]
 requires = ["setuptools>=68"]
