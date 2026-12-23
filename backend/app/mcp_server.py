@@ -11,6 +11,7 @@ MONETRIX_URL and MONETRIX_ORG (the company name, when the user belongs to severa
 """
 
 import os
+import re
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -57,7 +58,8 @@ def _clean(value: Any) -> Any:
     if isinstance(value, list):
         return [_clean(v) for v in value]
     if isinstance(value, str):
-        return mask(value, {})
+        # Amounts arrive as decimal strings; a large one would otherwise look like an account number.
+        return value if re.fullmatch(r"-?[0-9]+\.[0-9]+", value) else mask(value, {})
     return value
 
 
