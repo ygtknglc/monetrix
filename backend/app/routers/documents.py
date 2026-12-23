@@ -12,7 +12,7 @@ from app.categorize.llm import LLMError
 from app.deps import Identity, Org, Owner, identity, open_org
 from app.documents import service
 from app.documents.embed import Embedder, EmbeddingUnavailable, get_embedder
-from app.documents.extract import UnreadableDocument, read_pages
+from app.documents.extract import UnreadableDocument, read_pages, tesseract
 from app.models import Document
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -66,7 +66,7 @@ def upload_document(
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Belge en fazla 10 MB olabilir")
     try:
-        pages = read_pages(data)
+        pages = read_pages(data, ocr=tesseract())
         document = service.store(who.user_id, who.org_id, file.filename or "belge.pdf", pages, embedder)
     except UnreadableDocument as error:
         raise HTTPException(422, str(error)) from None

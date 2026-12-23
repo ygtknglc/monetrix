@@ -2,6 +2,9 @@
 
 import io
 import re
+import shutil
+import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pypdf import PdfReader
@@ -10,6 +13,10 @@ from pypdf.errors import PdfReadError
 MAX_PAGES = 200
 CHUNK_CHARS = 900
 OVERLAP_CHARS = 150
+MAX_OCR_PAGES = 10  # recognising a page takes seconds of CPU
+OCR_TIMEOUT_S = 30
+
+Ocr = Callable[[bytes], str]
 
 
 class UnreadableDocument(ValueError):
@@ -22,8 +29,25 @@ class Chunk:
     content: str
 
 
-def read_pages(data: bytes) -> list[str]:
-    """The text of each page. Scanned pages without a text layer come back empty."""
+def tesseract() -> Ocr | None:
+    """Recognise text on this machine, so a scan is masked like any other text before a model sees it."""
+    binary = shutil.which("tesseract")
+    if binary is None:
+        return None
+
+    def recognise(image: bytes) -> str:
+        try:
+            done = subprocess.run([binary, "stdin", "stdout", "-l", "tur+eng"], input=image,
+                                  capture_output=True, timeout=OCR_TIMEOUT_S, check=True)
+        except (subprocess.SubprocessError, OSError):
+            return ""
+        return done.stdout.decode("utf-8", "replace")
+
+    return recognise
+
+
+def read_pages(data: bytes, ocr: Ocr | None = None) -> list[str]:
+    """The text of each page. A page without a text layer is read with `ocr`, if given."""
     if not data.startswith(b"%PDF-"):
         raise UnreadableDocument("Yalnız PDF dosyaları yüklenebilir.")
     try:
@@ -32,11 +56,28 @@ def read_pages(data: bytes) -> list[str]:
             raise UnreadableDocument("Şifreli PDF okunamaz.")
         if len(reader.pages) > MAX_PAGES:
             raise UnreadableDocument(f"Belge en fazla {MAX_PAGES} sayfa olabilir.")
-        return [_clean(page.extract_text() or "") for page in reader.pages]
+        pages = [_clean(page.extract_text() or "") for page in reader.pages]
     except UnreadableDocument:
         raise
     except (PdfReadError, ValueError, KeyError, TypeError) as error:
         raise UnreadableDocument("PDF okunamadı.") from error
+    if ocr:
+        for number in [n for n, text in enumerate(pages) if not text][:MAX_OCR_PAGES]:
+            pages[number] = _clean(" ".join(ocr(image) for image in _images(reader.pages[number])))
+    return pages
+
+
+def _images(page) -> list[bytes]:
+    """The pictures on a page, as PNG. A broken or oversized one is left out."""
+    try:
+        found = []
+        for image in page.images:
+            out = io.BytesIO()
+            image.image.save(out, "PNG")
+            found.append(out.getvalue())
+        return found
+    except Exception:  # pypdf and Pillow raise many types on hostile image data
+        return []
 
 
 def chunk_pages(pages: list[str], size: int = CHUNK_CHARS, overlap: int = OVERLAP_CHARS) -> list[Chunk]:

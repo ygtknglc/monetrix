@@ -72,7 +72,7 @@ const FROM_TURKISH: [RegExp, string][] = [
   [/^Şifreli PDF okunamaz\.$/, "Encrypted PDFs cannot be read."],
   [/^Belge en fazla (\d+) sayfa olabilir\.$/, "A document can have at most $1 pages."],
   [/^PDF okunamadı\.$/, "The PDF could not be read."],
-  [/^Belgede okunabilir metin yok\. Taranmış \(resim\) PDF'ler desteklenmiyor\.$/, "The document has no readable text. Scanned (image) PDFs are not supported."],
+  [/^Belgede okunabilir metin yok\. Tarama çok bulanık olabilir\.$/, "The document has no readable text. The scan may be too blurry."],
   [/^Belge çok uzun\.$/, "The document is too long."],
   [/^Belge en fazla 10 MB olabilir$/, "A document can be at most 10 MB"],
 ];

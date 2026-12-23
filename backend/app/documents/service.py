@@ -44,7 +44,7 @@ def store(
 ) -> Document:
     chunks = chunk_pages(pages)
     if not chunks:
-        raise UnreadableDocument("Belgede okunabilir metin yok. Taranmış (resim) PDF'ler desteklenmiyor.")
+        raise UnreadableDocument("Belgede okunabilir metin yok. Tarama çok bulanık olabilir.")
     if len(chunks) > MAX_CHUNKS:
         raise UnreadableDocument("Belge çok uzun.")
     vectors = embedder.embed([chunk.content for chunk in chunks])

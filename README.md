@@ -190,7 +190,7 @@ cd backend && .venv/bin/python -m scripts.evaluate_invoices
 
 ### Documents: search and answers (RAG)
 
-Owners upload PDFs with a text layer (invoices, contracts; up to 10 MB and 200 pages). The API reads the
+Owners upload PDFs (invoices, contracts; up to 10 MB and 200 pages). Scanned pages without a text layer are recognised on the server with Tesseract (Turkish and English, the first 10 such pages), so their text is masked like any other before a model sees it; accuracy on real scans has not been measured. The API reads the
 text page by page with `pypdf`, splits it into overlapping chunks of about 900 characters, and embeds each
 chunk with [`paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
 (384 dimensions, Turkish and English) through `fastembed`, on the server. The vectors go into a
