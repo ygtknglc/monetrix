@@ -65,3 +65,8 @@ def test_signing_in_again_after_the_token_is_revoked(client):
     call(server, "monthly_totals")
     client.post("/auth/logout", headers=headers)
     assert call(server, "monthly_totals")["months"]
+
+
+def test_large_amounts_are_kept_and_identifiers_are_still_masked():
+    cleaned = mcp_server._clean({"amount": "12345678.90", "expense": "-10000000146.00", "note": "TCKN 10000000146"})
+    assert cleaned == {"amount": "12345678.90", "expense": "-10000000146.00", "note": "TCKN [TCKN]"}
