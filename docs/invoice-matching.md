@@ -22,7 +22,7 @@ only the owner's confirmations and rejections are stored.
 
 ## Out of scope
 
-Sales invoices, partial payments, foreign currency, scanned PDFs.
+Sales invoices, partial payments, foreign currency.
 
 ## Reading an invoice
 

@@ -145,7 +145,7 @@ export default function Documents() {
           <label className="dropzone">
             <span className="icon-tile" aria-hidden><FileText /></span>
             <strong aria-hidden>{file ? file.name : t("PDF'i sürükleyin ya da seçmek için tıklayın", "Drop a PDF here, or click to choose")}</strong>
-            <small aria-hidden>{t("Metin içeren PDF, en fazla 10 MB ve 200 sayfa", "PDF with a text layer, up to 10 MB and 200 pages")}</small>
+            <small aria-hidden>{t("PDF, en fazla 10 MB ve 200 sayfa", "PDF, up to 10 MB and 200 pages")}</small>
             <input aria-label={t("Belge dosyası", "Document file")} type="file" accept=".pdf,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>

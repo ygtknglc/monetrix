@@ -1,5 +1,9 @@
 FROM python:3.12-slim
 
+# Text recognition for scanned PDFs, run locally.
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv
 COPY pyproject.toml alembic.ini ./
 COPY app ./app

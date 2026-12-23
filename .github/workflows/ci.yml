@@ -17,6 +17,7 @@ jobs:
           python-version: "3.12"
       # Fresh random secrets for every run; no model key, tests never call the real API.
       - run: python3 scripts/make_env.py
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-tur
       - run: docker compose up -d --wait db
       - run: pip install -e 'backend[dev]'
       - run: pytest

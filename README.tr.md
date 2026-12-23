@@ -121,7 +121,7 @@ Claude API ile yazıldı. Tahmin yöntemi, anomali kuralları, testler ve biline
 
 ### Belgeler
 
-İşletme sahibi metin içeren PDF'ler (fatura, sözleşme; en fazla 10 MB ve 200 sayfa) yükler. Metin sayfa
+İşletme sahibi PDF'ler (fatura, sözleşme; en fazla 10 MB ve 200 sayfa) yükler. Metin içermeyen taranmış sayfalar sunucuda Tesseract ile okunur (ilk 10 sayfa); gerçek taramalardaki doğruluğu ölçülmedi. Metin sayfa
 sayfa okunur, ~900 karakterlik örtüşen parçalara bölünür ve sunucuda çalışan çok dilli bir modelle vektöre
 çevrilip pgvector'da saklanır. "Yalnız ara" anahtarsız çalışır; "Sor" en yakın beş bölümü maskeleyip
 yapay zekâya gönderir ve cevabı kaynak sayfalarıyla gösterir. Model (~220 MB) ilk kullanımda indirilir.
