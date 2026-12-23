@@ -14,6 +14,8 @@ MAX_PAGES = 200
 CHUNK_CHARS = 900
 OVERLAP_CHARS = 150
 MAX_OCR_PAGES = 10  # recognising a page takes seconds of CPU
+MAX_OCR_IMAGES = 20  # in total: a hostile page can hold thousands
+MIN_OCR_PIXELS = 10_000  # smaller pictures are logos and bullets
 OCR_TIMEOUT_S = 30
 
 Ocr = Callable[[bytes], str]
@@ -62,16 +64,23 @@ def read_pages(data: bytes, ocr: Ocr | None = None) -> list[str]:
     except (PdfReadError, ValueError, KeyError, TypeError) as error:
         raise UnreadableDocument("PDF okunamadı.") from error
     if ocr:
+        left = MAX_OCR_IMAGES
         for number in [n for n, text in enumerate(pages) if not text][:MAX_OCR_PAGES]:
-            pages[number] = _clean(" ".join(ocr(image) for image in _images(reader.pages[number])))
+            images = _images(reader.pages[number], left)
+            left -= len(images)
+            pages[number] = _clean(" ".join(ocr(image) for image in images))
     return pages
 
 
-def _images(page) -> list[bytes]:
-    """The pictures on a page, as PNG. A broken or oversized one is left out."""
+def _images(page, limit: int) -> list[bytes]:
+    """Up to `limit` pictures on a page, as PNG. A broken or oversized one ends the page."""
     try:
         found = []
         for image in page.images:
+            if len(found) >= limit:
+                break
+            if image.image.width * image.image.height < MIN_OCR_PIXELS:
+                continue
             out = io.BytesIO()
             image.image.save(out, "PNG")
             found.append(out.getvalue())

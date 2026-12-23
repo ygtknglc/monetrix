@@ -40,6 +40,16 @@ def test_only_pages_without_text_are_read_and_only_up_to_the_limit():
     assert extract.read_pages(pdf("typed already"), ocr=lambda image: pytest.fail("not needed")) == ["typed already"]
 
 
+def test_the_number_of_pictures_and_tiny_ones_are_limited(monkeypatch):
+    seen = []
+    monkeypatch.setattr(extract, "MAX_OCR_IMAGES", 2)
+    extract.read_pages(scan(["a"], ["b"], ["c"]), ocr=lambda image: seen.append(image) or "x")
+    assert len(seen) == 2
+    tiny = io.BytesIO()
+    Image.new("L", (40, 40), 255).save(tiny, "PDF")
+    assert extract.read_pages(tiny.getvalue(), ocr=lambda image: pytest.fail("too small to hold text")) == [""]
+
+
 @needs_tesseract
 def test_tesseract_reads_a_scanned_invoice():
     [text] = extract.read_pages(scan(["DENEME TOPTAN", "Invoice date 01.12.2026", "Total 8400,00 TL"]),
