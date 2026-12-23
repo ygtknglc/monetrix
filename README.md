@@ -227,6 +227,20 @@ inside a description are sent as they are.
 The model's reply is treated as untrusted: only known rows and categories matching the payment direction
 are applied, and your own choices are never overwritten.
 
+### Ask from your own assistant (MCP)
+
+`app/mcp_server.py` lets Claude or another MCP client answer "which invoices are unpaid?" from your data. It offers six read-only tools and signs in as you, so roles and tenant isolation apply. Account, card and ID numbers are removed from the answers; company names and amounts are sent to the assistant you connect.
+
+```bash
+cd backend && pip install -e '.[mcp]'
+```
+
+```bash
+claude mcp add monetrix -e MONETRIX_EMAIL=you@example.com -e MONETRIX_PASSWORD=your-password -- "$PWD/.venv/bin/python" -m app.mcp_server
+```
+
+Run the second command inside `backend/`. It stores the password in your Claude Code settings, so use a viewer account. `MONETRIX_URL` defaults to `http://localhost:8080/api`; set `MONETRIX_ORG` if you belong to several companies.
+
 ### Cash forecast
 
 No model is involved.
